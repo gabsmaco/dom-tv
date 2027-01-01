@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dom TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06070B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dom TV">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#06070B;color:#fff;font:600 17px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:24px}
+main{width:min(100%,360px);text-align:center}
+img{width:96px;height:96px;border-radius:22px;display:block;margin:0 auto 20px}
+h1{font-size:26px;line-height:1.2}
+p{color:#B9BDCA;margin:10px 0 20px;font-weight:500}
+input,button{width:100%;min-height:52px;border-radius:14px;border:0;font:inherit;padding:0 16px}
+input{background:#1A1D27;color:#fff;border:2px solid #343A4B}
+input:focus-visible,button:focus-visible{outline:3px solid #FFD60A;outline-offset:2px}
+button{background:#fff;color:#0B0D12;font-weight:800;margin-top:12px}
+#erro{color:#FFB3B3;margin:14px 0 0;min-height:1.45em}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<img src="icone.png" alt="">
+<h1 id="titulo">Abrindo o Dom TV…</h1>
+<form id="trancado" hidden>
+<p>Esta página é particular. Abra pelo seu link completo ou cole o link aqui.</p>
+<input id="link" aria-label="Seu link completo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole o seu link">
+<button>Abrir</button>
+<p id="erro" role="alert"></p>
+</form>
+</main>
+<script>
+(function () {
+  "use strict";
+  var LEMBRAR = "domtv.chave", $ = function (i) { return document.getElementById(i); };
+  function achar(t) { var m = /(?:^|[#&])k=([\w-]{22})(?![\w-])/.exec(t) || /^\s*([\w-]{22})\s*$/.exec(t); return m ? m[1] : ""; }
+  function lembrada() { try { return localStorage.getItem(LEMBRAR) || ""; } catch (e) { return ""; } }
+  function lembrar(k) { try { k ? localStorage.setItem(LEMBRAR, k) : localStorage.removeItem(LEMBRAR); } catch (e) {} }
+  function bytes(k) { var s = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "=="), b = new Uint8Array(s.length), i; for (i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function pedir(msg) { $("titulo").textContent = "Dom TV"; $("trancado").hidden = false; $("erro").textContent = msg || ""; }
+  async function abrir(k) {
+    $("trancado").hidden = true; $("titulo").textContent = "Abrindo o Dom TV…";
+    var r, cru, claro;
+    try { r = await fetch("pagina.bin", { cache: "no-cache" }); if (!r.ok) throw 0; cru = new Uint8Array(await r.arrayBuffer()); }
+    catch (e) { return pedir("Não consegui baixar a página. Confira a internet e toque em Abrir."); }
+    try {
+      var c = await crypto.subtle.importKey("raw", bytes(k), "AES-GCM", false, ["decrypt"]);
+      claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: cru.subarray(0, 12) }, c, cru.subarray(12));
+    } catch (e) { if (lembrada() === k) lembrar(""); return pedir("Esse link não confere. Use o link completo."); }
+    var html;
+    try { html = await new Response(new Blob([claro]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
+    catch (e) { return pedir("Este navegador é antigo demais para abrir a página."); }
+    lembrar(k);
+    // A chave fica no endereco para valer tambem no icone da Tela de Inicio.
+    if (achar(location.hash) !== k) try { history.replaceState(null, "", "#k=" + k); } catch (e) {}
+    document.open(); document.write(html); document.close();
+  }
+  $("trancado").addEventListener("submit", function (e) {
+    e.preventDefault(); var k = achar($("link").value) || (!$("link").value.trim() && (achar(location.hash) || lembrada()));
+    k ? abrir(k) : pedir("Falta a parte do link depois de #k=.");
+  });
+  var k = achar(location.hash) || lembrada();
+  k ? abrir(k) : pedir("");
+})();
+</script>
+</body>
+</html>
