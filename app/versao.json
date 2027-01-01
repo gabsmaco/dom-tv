@@ -1,12 +1,11 @@
 {
- "codigo": 46,
- "nome": "4.6",
+ "codigo": 47,
+ "nome": "4.7",
  "minimo": 24,
- "arquivo": "domtv-46.bin",
+ "arquivo": "domtv-47.bin",
  "tamanho": 633191,
- "sha256": "13be03ad60f07084c329461c378b0dcc6323d34bcfe469b53fd145dc1a312636",
+ "sha256": "758b2fad832244e46d9ba42b35a4023d5b9e0e394409651e741d53b6984bb1fb",
  "novidades": [
-  "Seus jogos do PC ganham cartões na aba Jogos e abrem com um toque",
-  "Passo a passo do PC com os nomes em português"
+  "Saiu o botão Abrir no Stremio"
  ]
 }
