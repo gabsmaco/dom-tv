@@ -1,11 +1,11 @@
 {
- "codigo": 47,
- "nome": "4.7",
+ "codigo": 48,
+ "nome": "4.8",
  "minimo": 24,
- "arquivo": "domtv-47.bin",
- "tamanho": 633191,
- "sha256": "758b2fad832244e46d9ba42b35a4023d5b9e0e394409651e741d53b6984bb1fb",
+ "arquivo": "domtv-48.bin",
+ "tamanho": 637287,
+ "sha256": "e26b405b89b95d33ef300be4bab3fedf94b4c1fb830036964c533000949af6b3",
  "novidades": [
-  "Saiu o botão Abrir no Stremio"
+  "Registro de erros: mostra por que um canal, uma rádio ou um vídeo não abriu"
  ]
 }
