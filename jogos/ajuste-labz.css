@@ -1,0 +1,17 @@
+/* jogos da GameLabz: cabem na tela do celular em pe e deitado, sem rolar */
+html,body{height:100%;overscroll-behavior:none}
+body{padding:0!important;margin:0;min-height:0!important;height:100dvh!important;overflow:hidden!important;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;display:block!important}
+.app{width:100%!important;max-width:none!important;height:100%;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:transparent!important;margin:0!important;padding:10px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.topbar,.app>header h1,.tagline{display:none!important}
+.hud{margin:0!important;width:100%;max-width:560px;flex-wrap:nowrap!important;gap:8px!important;flex:none}
+.stat{padding:6px 8px!important;min-width:0!important;border-radius:10px!important}.stat:hover{transform:none!important}
+.stat-label{font-size:.66rem!important;letter-spacing:.03em!important;white-space:nowrap}.stat-value{font-size:1.1rem!important;white-space:nowrap}#turn,#status{font-size:.95rem!important;line-height:1.75rem}
+.stage{display:flex!important;flex-direction:column;align-items:center;justify-content:center;min-height:0;width:100%;margin:0!important;flex:none}
+.stage canvas{max-width:none!important;flex:none}
+.message{margin:8px 0 0!important;min-height:1.3em;font-size:.95rem;line-height:1.3}
+.controls{margin:0!important;gap:8px!important;flex:none}.controls:empty{display:none!important}
+.btn{padding:11px 20px!important;font-size:.95rem!important;border-radius:12px!important;min-height:44px;touch-action:manipulation}.btn:hover{transform:none!important}
+@media (orientation:landscape) and (max-height:600px){
+  .app{display:grid!important;grid-template-columns:auto minmax(150px,230px);grid-template-rows:auto auto;align-content:center;justify-content:center;gap:12px 20px}
+  .stage{grid-column:1;grid-row:1/span 9;width:auto}.hud,.controls{grid-column:2;flex-wrap:wrap!important;width:100%}.hud{display:grid!important;grid-template-columns:1fr 1fr}.message{max-width:min(60vw,560px)}.btn{padding:7px 13px!important;min-height:36px;font-size:.88rem!important}.stat{padding:4px 6px!important}.stat-value{font-size:1rem!important}
+}

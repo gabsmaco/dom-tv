@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="../ponte.js" data-rato="1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudoku</title>
+  <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="../ajuste-labz.css"><script src="../ajuste-labz.js"></script></head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <h1>🔢 Sudoku</h1>
+      <p class="tagline">Complete cada linha, coluna e quadro.</p>
+    </header>
+
+    <section class="hud" aria-label="Placar">
+      <div class="stat"><span class="stat-label">Tempo</span><span class="stat-value" id="time">0:00</span></div>
+      <div class="stat"><span class="stat-label">Recorde</span><span class="stat-value" id="best">—</span></div>
+      <div class="stat"><span class="stat-label">Nível</span><span class="stat-value" id="level">Fácil</span></div>
+    </section>
+
+    <div class="stage">
+      <canvas id="game" width="540" height="540"></canvas>
+      <p class="message" id="message">Escolha o nível para começar.</p>
+    </div>
+
+    <footer class="controls">
+      <button class="btn diff" data-d="easy">Fácil</button>
+      <button class="btn diff" data-d="medium">Médio</button>
+      <button class="btn diff" data-d="hard">Difícil</button>
+      <button class="btn" id="new">Novo</button>
+    </footer>
+    <footer class="controls" id="pad">
+      <button class="btn num" data-n="1">1</button>
+      <button class="btn num" data-n="2">2</button>
+      <button class="btn num" data-n="3">3</button>
+      <button class="btn num" data-n="4">4</button>
+      <button class="btn num" data-n="5">5</button>
+      <button class="btn num" data-n="6">6</button>
+      <button class="btn num" data-n="7">7</button>
+      <button class="btn num" data-n="8">8</button>
+      <button class="btn num" data-n="9">9</button>
+      <button class="btn" id="erase">Apagar</button>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

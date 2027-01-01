@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR"><head><script src="../ponte.js" data-id="retro"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Retrô</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:#000;color:#F8F9FC;font:500 16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#emu{position:fixed;inset:0}canvas.gb{position:absolute;inset:0;margin:auto;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}#falha{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#A9AFC4}.ejs_virtualGamepad_open{display:none!important}#meus{position:fixed;inset:0;overflow:auto;padding:22px 18px 40px;background:#0A0C14;display:flex;flex-direction:column;gap:14px;align-items:center}#meus>*{width:min(100%,520px)}
+h1{margin:0;font-size:1.4rem}p{margin:0;color:#A9AFC4}button,label.b{font:inherit;color:inherit;min-height:52px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-weight:700;padding:12px 16px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;width:1px;height:1px}button:focus-visible,label.b:focus-within{outline:3px solid #FFD60A;outline-offset:2px}
+#toca{position:fixed;inset:0;z-index:9;width:100%;border:0;border-radius:0;background:rgba(6,7,11,.78);font-size:1.25rem}#toca b{background:#fff;color:#0A0C14;border-radius:16px;padding:14px 24px}.l{display:flex;gap:8px}.l .j{flex:1;justify-content:flex-start;text-align:left;min-width:0;gap:10px}.l .j span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.l small{color:#A9AFC4;font-weight:600;margin-left:auto;flex:none}.l .x{width:52px;flex:none;color:#FFB3BE}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+</style></head><body>
+<div id="emu"></div><p id="falha" hidden></p><button id="toca" hidden><b>Toque para começar</b></button>
+<main id="meus" hidden><h1>Abrir um jogo meu</h1><p>Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive e Master System. O arquivo pode estar em .zip. Use só jogos que são seus. Ele fica guardado neste aparelho.</p><label class="b">Escolher o arquivo<input type="file" id="arq"></label><p id="semJogo" role="status" hidden>Não achei um jogo nesse arquivo.</p><div id="qual" hidden><p id="qualT">De que aparelho é este jogo?</p><div class="g" id="sis" style="margin-top:10px"></div></div><div id="salvos" style="display:flex;flex-direction:column;gap:8px"></div></main>
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search), j = q.get('j') || 'meu', $ = function (i) { return document.getElementById(i); };
+  // nome do nosso controle -> botao do emulador
+  var DIR = { up: 4, down: 5, left: 6, right: 7, select: 2, start: 3 }, MEIO = { select: 'Select', start: 'Start' };
+  var SIS = {
+    gb: { nome: 'Game Boy', ext: ['gb', 'gbc', 'sgb'], ctl: { esq: 'cruz', bot: { a: 1, b: 1 }, meio: MEIO } },   // vai no binjgb (gb.js); os outros vao no EmulatorJS
+    gba: { nome: 'Game Boy Advance', nucleo: 'mgba', ext: ['gba'], idx: { a: 8, b: 0, l: 10, r: 11 }, ctl: { esq: 'cruz', bot: { a: 1, b: 1 }, topo: { l: 1, r: 1 }, meio: MEIO } },
+    nes: { nome: 'NES', nucleo: 'nestopia', ext: ['nes', 'unf', 'unif', 'fds'], idx: { a: 8, b: 0 }, ctl: { esq: 'cruz', bot: { a: 1, b: 1 }, meio: MEIO } },
+    snes: { nome: 'Super Nintendo', nucleo: 'snes9x', ext: ['sfc', 'smc', 'fig', 'swc'], idx: { a: 0, b: 8, x: 1, y: 9, l: 10, r: 11 }, ctl: { esq: 'cruz', bot: { a: 1, b: 1, x: 1, y: 1 }, letras: { a: 'B', b: 'A', x: 'Y', y: 'X' }, topo: { l: 1, r: 1 }, meio: MEIO } },
+    segaMD: { nome: 'Mega Drive', nucleo: 'genesis_plus_gx', ext: ['md', 'gen', 'smd'], idx: { x: 1, a: 0, b: 8, l: 10, y: 9, r: 11 }, ctl: { esq: 'cruz', bot: { x: 1, a: 1, b: 1 }, letras: { x: 'A', a: 'B', b: 'C' }, meio: { start: 'Start' } } },
+    segaMS: { nome: 'Master System', nucleo: 'genesis_plus_gx', ext: ['sms', 'gg', 'sg'], idx: { a: 0, b: 8 }, ctl: { esq: 'cruz', bot: { a: 1, b: 1 }, letras: { a: '1', b: '2' }, meio: { start: 'Start' } } }
+  };
+  var atual = null, chave = '';
+  function trazer(u) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.body.appendChild(s); }); }
+  function falhou(t) { $('falha').textContent = t; $('falha').hidden = false; }
+  function abrir(nome, sis, dados, prefixo) {   // dados: endereco do jogo ou os bytes dele
+    atual = SIS[sis]; chave = (prefixo || '') + nome; $('meus').hidden = true;
+    try { if (window.parent !== window) window.parent.postMessage({ domtvJogo: 'sistema', ctl: atual.ctl, nome: nome }, '*'); } catch (e) {}
+    if (!atual.nucleo) {
+      var b = typeof dados === 'string' ? fetch(dados).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (x) { return new Uint8Array(x); }) : Promise.resolve(dados);
+      Promise.all([b, trazer('gb/binjgb.js').then(function () { return trazer('gb.js'); })]).then(function (r) { return window.GameBoy.abrir($('emu'), r[0], chave); }).catch(function (e) { console.warn(e); falhou(e && e.message === 'arquivo' ? 'Este arquivo não é um jogo de Game Boy.' : 'Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
+      return;
+    }
+    var w = window; w.EJS_player = '#emu'; w.EJS_core = atual.nucleo; w.EJS_gameUrl = new File([dados], nome + '.' + atual.ext[0]); w.EJS_gameName = chave; w.EJS_gameID = 1; w.EJS_pathtodata = 'dados/'; w.EJS_startOnLoaded = true; w.EJS_language = 'pt-BR'; w.EJS_color = '#7048E8'; w.EJS_backgroundColor = '#000'; w.EJS_threads = false; w.EJS_volume = .8;
+    w.EJS_defaultOptions = { 'virtual-gamepad': 'disabled', 'save-state-location': 'browser' }; w.EJS_Buttons = { gamepad: false, cheat: false, netplay: false, contextMenu: false, screenRecord: false, exitEmulation: false, fullscreen: false, cacheManager: false, rightClick: false, screenshot: false };
+    trazer('fflate.js').then(function () { return trazer('dados/loader.js'); }).catch(function () { falhou('Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
+  }
+  window.__botao = function (n, sim) {
+    if (!atual) return false; if (!atual.nucleo) { if (window.GameBoy) window.GameBoy.botao(n, sim); return true; }
+    var i = n in DIR ? DIR[n] : atual.idx[n], g = window.EJS_emulator && window.EJS_emulator.gameManager; if (i !== undefined && g && g.functions) try { g.functions.simulateInput(0, i, sim ? 1 : 0); } catch (e) {} return true;
+  };
+  window.__extras = function () {
+    var G = window.GameBoy, E = window.EJS_emulator;
+    if (G && G.pronto()) {
+      G.guardar(); var l = [{ nome: 'Salvar este ponto', f: function () { return banco('pontos', function (s) { return s.put({ nome: chave, dados: G.ponto() }); }).then(function () { return 'Ponto salvo neste aparelho'; }); } },
+        { nome: 'Voltar ao ponto salvo', f: function () { return banco('pontos', function (s) { return s.get(chave); }).then(function (x) { return !x ? 'Ainda não há ponto salvo' : G.porPonto(x.dados) ? 'Voltei ao ponto salvo' : 'Não deu certo. Tente de novo.'; }); } },
+        { nome: 'Voltar 10 segundos', f: function () { return G.voltarTempo(10) ? 'Voltei 10 segundos' : 'Ainda não dá para voltar'; } }];
+      if (!G.colorido()) l.push({ nome: 'Trocar as cores', f: function () { return 'Cores: ' + G.trocarCor(); } }); return l;
+    }
+    if (!E || !E.gameManager || !E.started) return []; var n = function () { return E.getBaseFileName() + '.state'; };
+    return [{ nome: 'Salvar este ponto', f: function () { return Promise.resolve(E.storage.states.put(n(), E.gameManager.getState())).then(function () { return 'Ponto salvo neste aparelho'; }); } }, { nome: 'Voltar ao ponto salvo', f: function () { return E.storage.states.get(n()).then(function (e) { if (!e) return 'Ainda não há ponto salvo'; E.gameManager.loadState(e); return 'Voltei ao ponto salvo'; }); } }];
+  };
+  // o iPhone so deixa o som tocar depois de um toque, e sem o som o emulador espera parado
+  setInterval(function () { var E = window.EJS_emulator, p = window.__ponte; $('toca').hidden = !(E && E.started && p && p.semSom()); }, 250);
+  // ---- arquivos da pessoa, guardados no aparelho
+  function banco(loja, f) { return new Promise(function (ok, no) { var r = indexedDB.open('domtv-retro', 1); r.onupgradeneeded = function () { ['jogos', 'pontos'].forEach(function (n) { r.result.createObjectStore(n, { keyPath: 'nome' }); }); }; r.onerror = function () { no(r.error); }; r.onsuccess = function () { var t = r.result.transaction(loja, 'readwrite'), x = f(t.objectStore(loja)); t.oncomplete = function () { ok(x && x.result); r.result.close(); }; t.onerror = t.onabort = function () { no(t.error); }; }; }); }
+  function listar() {
+    banco('jogos', function (s) { return s.getAll(); }).then(function (l) {
+      var c = $('salvos'); c.textContent = ''; (l || []).sort(function (a, b) { return b.quando - a.quando; }).forEach(function (x) {
+        var d = document.createElement('div'), b = document.createElement('button'), n = document.createElement('span'), m = document.createElement('small'), k = document.createElement('button'); d.className = 'l'; b.className = 'j'; k.className = 'x'; n.textContent = semFim(x.nome); m.textContent = SIS[x.sis].nome; k.textContent = '✕'; k.setAttribute('aria-label', 'Tirar ' + x.nome); b.appendChild(n); b.appendChild(m);
+        b.onclick = function () { x.quando = Date.now(); banco('jogos', function (s) { return s.put(x); }).catch(function () {}); abrir(semFim(x.nome), x.sis, new Uint8Array(x.dados), 'meu-'); }; k.onclick = function () { banco('jogos', function (s) { return s.delete(x.nome); }).then(listar); }; d.appendChild(b); d.appendChild(k); c.appendChild(d);
+      });
+    }).catch(function () {});
+  }
+  var semFim = function (n) { return n.replace(/\.\w{1,5}$/, ''); };
+  function sistemaDe(nome, d) { var x = (nome.split('.').pop() || '').toLowerCase(), s = Object.keys(SIS).find(function (k) { return SIS[k].ext.indexOf(x) >= 0; }); if (!s && d && d.length > 0x200 && String.fromCharCode.apply(null, d.subarray(0x100, 0x104)) === 'SEGA') s = 'segaMD'; return s; }
+  function escolher(nome, d) {
+    var vai = function (sis) { banco('jogos', function (b) { return b.put({ nome: nome, sis: sis, dados: d, quando: Date.now() }); }).catch(function () {}); abrir(semFim(nome), sis, d, 'meu-'); }, s = sistemaDe(nome, d);
+    if (s) return vai(s); $('qual').hidden = false; $('sis').textContent = ''; Object.keys(SIS).forEach(function (k) { var b = document.createElement('button'); b.textContent = SIS[k].nome; b.onclick = function () { vai(k); }; $('sis').appendChild(b); });
+  }
+  function comArquivo(f) {
+    $('semJogo').hidden = true; $('qual').hidden = true;
+    f.arrayBuffer().then(function (x) {
+      var d = new Uint8Array(x); if (!(d[0] === 80 && d[1] === 75 && d[2] === 3)) { if (!d.length) throw 0; return escolher(f.name, d); }
+      return trazer('fflate.js').then(function () { var z = fflate.unzipSync(d), n = Object.keys(z).filter(function (k) { return z[k].length && !/^__MACOSX|\/\./.test(k) && sistemaDe(k, z[k]); })[0]; if (!n) throw 0; escolher(n.split('/').pop(), z[n]); });
+    }).catch(function () { $('semJogo').hidden = false; });
+  }
+  $('toca').onclick = function () { window.__ponte.acordar(); };
+  $('arq').onchange = function () { var f = this.files[0]; this.value = ''; if (f) comArquivo(f); };
+  if (j === 'meu') { $('meus').hidden = false; listar(); } else fetch('../lista.json').then(function (r) { return r.json(); }).then(function (l) { var x = l.jogos.find(function (y) { return y.id === j; }); abrir(x.nome, 'gb', 'roms/' + x.rom, 'dt-'); }).catch(function () { falhou('Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
+})();
+</script></body></html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="../ponte.js" data-rato="1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="🍎 Pega frutas — a modern, dependency-free HTML5 game. Move your basket to catch falling fruit, build combos, dodge bombs, and grab power-ups." />
+  <title>Pega frutas</title>
+  <link rel="stylesheet" href="style.css" />
+<style>html,body{height:100%;overflow:hidden;touch-action:none}@media(orientation:landscape) and (max-height:600px){#overlay{font-size:.86em}.legend{display:none!important}.app>header,.topbar{display:none!important}}</style></head>
+<body>
+  <div class="scene">
+    <!-- Animated orchard ambient background -->
+    <div class="bg-gradient"></div>
+    <canvas id="ambient" class="ambient"></canvas>
+
+    <!-- Game stage -->
+    <main class="stage">
+      <header class="topbar">
+        <h1 class="title">🍎 Pega frutas</h1>
+        <div class="hud glass">
+          <div class="hud-item">
+            <span class="hud-label">Pontos</span>
+            <span id="score" class="hud-value">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Recorde</span>
+            <span id="best" class="hud-value">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Combo</span>
+            <span id="combo" class="hud-value">x1</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Vidas</span>
+            <span id="lives" class="hud-value">❤❤❤</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="canvas-wrap glass">
+        <canvas id="game"></canvas>
+
+        <!-- Overlay screens -->
+        <div id="overlay" class="overlay">
+          <div class="overlay-card glass">
+            <h2 id="overlay-title" class="overlay-title">🍎 Pega frutas</h2>
+            <p id="overlay-text" class="overlay-text">
+              Arraste a cesta e pegue as frutas. Fuja das bombas: três e acabou.
+            </p>
+            <ul class="legend" id="legend">
+              <li><span class="chip fruit"></span> Fruta: vale pontos e combo</li>
+              <li><span class="chip bomb"></span> Bomba: tira uma vida</li>
+              <li><span class="chip life"></span> Coração: vida extra</li>
+              <li><span class="chip slow"></span> Relógio: câmera lenta</li>
+              <li><span class="chip golden"></span> Estrela: pontos extras</li>
+            </ul>
+            <button id="start-btn" class="btn btn-primary">Começar</button>
+            <p class="hint" id="overlay-hint">Arraste o dedo para mover a cesta</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        
+      </footer>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

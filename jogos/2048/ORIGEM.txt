@@ -1,0 +1,6 @@
+2048
+Autor: Gabriele Cirulli
+Licenca: MIT
+Original: https://github.com/gabrielecirulli/2048
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.

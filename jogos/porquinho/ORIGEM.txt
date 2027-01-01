@@ -1,0 +1,6 @@
+Grugnetto Go!
+Autor: Libre Arcade
+Licenca: GPL-3.0
+Original: https://github.com/linkingtechnologies/libre-arcade/tree/main/grugnetto-go
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.

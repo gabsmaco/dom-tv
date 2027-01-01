@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="../ponte.js" data-rato="1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reversi</title>
+  <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="../ajuste-labz.css"><script src="../ajuste-labz.js"></script></head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <h1>⚫ Reversi</h1>
+      <p class="tagline">Cerque e vire as peças do computador.</p>
+    </header>
+
+    <section class="hud" aria-label="Placar">
+      <div class="stat"><span class="stat-label">Você (●)</span><span class="stat-value" id="you">2</span></div>
+      <div class="stat"><span class="stat-label">Computador (○)</span><span class="stat-value" id="ai">2</span></div>
+      <div class="stat"><span class="stat-label">Vez</span><span class="stat-value" id="turn">Você</span></div>
+    </section>
+
+    <div class="stage">
+      <canvas id="game" width="480" height="480"></canvas>
+      <p class="message" id="message">Toque numa casa marcada.</p>
+    </div>
+
+    <footer class="controls">
+      <button class="btn" id="restart">Novo jogo</button>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

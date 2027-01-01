@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="../ponte.js" data-rato="1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="🧠 Jogo da memória — flip cards, match pairs, beat the clock. A modern, dependency-free HTML5 memory matching game." />
+  <title>Jogo da memória</title>
+  <link rel="stylesheet" href="style.css" />
+<style>html,body{height:100%;margin:0;overflow:hidden;padding:0!important}.app{height:100dvh!important;min-height:0!important;max-width:none!important;width:100%!important;margin:0!important;padding:10px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))!important;box-sizing:border-box;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:12px}.hero{display:none!important}.controls{width:100%;max-width:560px;margin:0!important;padding:12px!important;box-sizing:border-box}.controls-row{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-end}.controls-row>*{flex:1;margin:0!important;min-width:0}.stats{grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-top:10px!important}.stat{padding:6px 4px!important;min-width:0}.stat-label{font-size:.62rem!important}.stat-value{font-size:1rem!important}.board{width:min(100%,560px,calc(100dvh - 190px))!important;max-width:none!important;margin:0!important;flex:none}@media(orientation:landscape) and (max-height:600px){.app{flex-direction:row}.controls{order:2;width:250px}.controls-row{flex-direction:column!important;align-items:stretch}.stats{grid-template-columns:1fr 1fr!important}.board{width:calc(100dvh - 24px)!important}}</style></head>
+<body>
+  <!-- Animated gradient background driven by canvas (purely decorative) -->
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <main class="app" role="main">
+    <header class="hero">
+      <h1 class="title">🧠 Jogo da memória</h1>
+      <p class="tagline">Vire duas cartas e ache todos os pares.</p>
+    </header>
+
+    <section class="panel controls glass" aria-label="Controles">
+      <div class="controls-row">
+        <label class="field">
+          <span class="field-label">Nível</span>
+          <select id="difficulty" class="select">
+            <option value="4">Fácil · 4 × 4</option>
+            <option value="6">Difícil · 6 × 6</option>
+            <option value="8">Muito difícil · 8 × 8</option>
+          </select>
+        </label>
+
+        <button id="restart" class="btn btn-primary" type="button">↻ Novo jogo</button>
+      </div>
+
+      <div class="stats" role="status" aria-live="polite">
+        <div class="stat">
+          <span class="stat-label">Tempo</span>
+          <span class="stat-value" id="time">0:00</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Jogadas</span>
+          <span class="stat-value" id="moves">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Pares</span>
+          <span class="stat-value" id="pairs">0 / 0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Recorde</span>
+          <span class="stat-value" id="best">—</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="board" class="board" aria-label="Mesa"></section>
+
+    <!-- Win overlay -->
+    <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Você venceu">
+      <div class="overlay-card glass">
+        <h2 class="overlay-title">🎉 Você venceu!</h2>
+        <p class="overlay-text" id="overlay-text"></p>
+        <button id="play-again" class="btn btn-primary" type="button">Jogar de novo</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

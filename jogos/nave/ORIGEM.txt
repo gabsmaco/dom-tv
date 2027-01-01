@@ -1,0 +1,6 @@
+Radius Raid
+Autor: Jack Rugile
+Licenca: MIT
+Original: https://github.com/jackrugile/radius-raid-js13k
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.

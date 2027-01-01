@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR"><head><script src="../ponte.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Embaixadinhas</title>
+<!-- Ideia do Keepy-Up da GameLabz (MIT). Refeito para o Dom TV: bola de futebol, campo, som, conta os toques e fica mais dificil. Licenca MIT. -->
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}canvas{display:block;width:100vw;height:100dvh}</style></head>
+<body><canvas id="c" aria-label="Embaixadinhas: toque na bola para ela não cair"></canvas>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('c'), x = c.getContext('2d'); let W, H, esc, fase = 'inicio', toques = 0, recorde = 0, bola, t0 = 0, aviso = 0, som, tremor = 0, ultimo = 0; const faiscas = [];
+  try { recorde = +localStorage.getItem('recorde') || 0; } catch (e) {}
+  const mede = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); esc = Math.min(W, H) / 390; if (bola) { bola.x = Math.min(W - bola.r, Math.max(bola.r, bola.x)); } };
+  const chao = () => H * .88;
+  const poe = () => { bola = { x: W / 2, y: H * .45, vx: 0, vy: 0, r: 40 * esc, a: 0, va: 0 }; };
+  const bipe = (f, d, v) => { try { som = som || new (window.AudioContext || window.webkitAudioContext)(); if (som.state !== 'running') som.resume(); const o = som.createOscillator(), g = som.createGain(), t = som.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(som.destination); o.start(t); o.stop(t + d); } catch (e) {} };
+  const chuta = (px, py) => {
+    const agora = performance.now();
+    if (fase === 'fim') { if (agora - ultimo < 600) return; fase = 'inicio'; toques = 0; poe(); return; }
+    const d = Math.hypot(px - bola.x, py - bola.y); if (d > bola.r * 2.1) return;
+    if (fase === 'inicio') { fase = 'jogo'; toques = 0; }
+    const lado = (bola.x - px) / bola.r, forca = (H * .021 + toques * .03) * .92;
+    bola.vy = -Math.max(forca, 7.5 * esc); bola.vx = bola.vx * .3 + lado * 4.2 * esc + (Math.random() - .5) * (1 + toques * .05) * esc; bola.va = bola.vx * .03; toques++; aviso = 1; bipe(190 + Math.min(260, toques * 4), .13, .5);
+    for (let i = 0; i < 7; i++) faiscas.push({ x: px, y: py, vx: (Math.random() - .5) * 7 * esc, vy: (Math.random() - .2) * 5 * esc, v: 1 });
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+  };
+  const passo = (k) => {
+    if (fase === 'jogo') {
+      bola.vy += (H * .00062 + toques * .0035) * k * esc ** .1; bola.x += bola.vx * k; bola.y += bola.vy * k; bola.a += bola.va * k; bola.vx *= .996 ** k;
+      if (bola.x < bola.r) { bola.x = bola.r; bola.vx = Math.abs(bola.vx) * .8; bola.va *= -1; } if (bola.x > W - bola.r) { bola.x = W - bola.r; bola.vx = -Math.abs(bola.vx) * .8; bola.va *= -1; } if (bola.y < bola.r && bola.vy < 0) bola.vy *= -.35;
+      if (bola.y > chao() - bola.r * .4) { bola.y = chao() - bola.r * .4; fase = 'fim'; ultimo = performance.now(); tremor = 1; bipe(110, .4, .5); if (toques > recorde) { recorde = toques; try { localStorage.setItem('recorde', recorde); } catch (e) {} } }
+    } else if (fase === 'inicio') bola.y = H * .45 + Math.sin(performance.now() / 500) * 6 * esc;
+    aviso = Math.max(0, aviso - .06 * k); tremor = Math.max(0, tremor - .05 * k); for (let i = faiscas.length - 1; i >= 0; i--) { const f = faiscas[i]; f.x += f.vx * k; f.y += f.vy * k; f.vy += .25 * k; f.v -= .04 * k; if (f.v <= 0) faiscas.splice(i, 1); }
+  };
+  const escreve = (s, y, tam, cor, peso = 700) => { x.font = `${peso} ${tam}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = cor; x.fillText(s, W / 2, y); };
+  const gomo = (cx, cy, r, giro) => { x.beginPath(); for (let i = 0; i < 5; i++) { const a = giro + i * Math.PI * .4 - Math.PI / 2; x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.closePath(); x.fill(); };
+  const desenhaBola = () => {
+    const b = bola, alt = Math.max(0, Math.min(1, (chao() - b.y) / H)); x.fillStyle = `rgba(0,0,0,${.34 - alt * .25})`; x.beginPath(); x.ellipse(b.x, chao() + 6 * esc, b.r * (1 - alt * .45), b.r * .2 * (1 - alt * .45), 0, 0, 7); x.fill();
+    x.save(); x.translate(b.x, b.y); x.rotate(b.a); x.beginPath(); x.arc(0, 0, b.r, 0, 7); x.fillStyle = '#f7f9fc'; x.fill(); x.clip(); x.fillStyle = '#1a2230'; x.strokeStyle = '#1a2230'; x.lineWidth = b.r * .055; gomo(0, 0, b.r * .36, 0);
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a); x.beginPath(); x.moveTo(ca * b.r * .36, sa * b.r * .36); x.lineTo(ca * b.r * .72, sa * b.r * .72); x.stroke(); gomo(ca * b.r * .98, sa * b.r * .98, b.r * .32, i * Math.PI * .4 + Math.PI); const m = a + Math.PI / 5; x.beginPath(); x.moveTo(ca * b.r * .72, sa * b.r * .72); x.lineTo(Math.cos(m) * b.r * .78, Math.sin(m) * b.r * .78); x.lineTo(Math.cos(a + Math.PI * .4) * b.r * .72, Math.sin(a + Math.PI * .4) * b.r * .72); x.stroke(); }
+    x.restore(); const g = x.createRadialGradient(b.x - b.r * .35, b.y - b.r * .4, b.r * .1, b.x, b.y, b.r); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,10,30,.38)'); x.fillStyle = g; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.fill();
+  };
+  const desenha = () => {
+    x.save(); if (tremor) x.translate((Math.random() - .5) * 12 * tremor, (Math.random() - .5) * 12 * tremor);
+    const ceu = x.createLinearGradient(0, 0, 0, H); ceu.addColorStop(0, '#0b1f3a'); ceu.addColorStop(.6, '#1d4f6e'); ceu.addColorStop(1, '#2f7d72'); x.fillStyle = ceu; x.fillRect(-20, -20, W + 40, H + 40);
+    for (const lx of [.12, .88]) { const g = x.createRadialGradient(W * lx, H * .08, 4, W * lx, H * .08, H * .5); g.addColorStop(0, 'rgba(255,255,235,.55)'); g.addColorStop(1, 'rgba(255,255,235,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    const arq = H * .6; x.fillStyle = '#14273d'; x.fillRect(-20, arq, W + 40, chao() - arq); const cores = ['#e9b949', '#3fa66a', '#dfe7ee', '#4b86c9', '#26405c']; const p = 13 * esc; for (let j = 0, y = arq + 10; y < chao() - 24 * esc; y += p, j++) for (let i = 0, q = (j % 2) * p / 2; q < W; q += p, i++) { const n = (i * 73 + j * 151) % 97; x.fillStyle = cores[n % 5]; x.globalAlpha = .55; x.beginPath(); x.arc(q, y + (fase === 'jogo' && n % 7 === 0 ? Math.sin(performance.now() / 120 + n) * 2 : 0), p * .28, 0, 7); x.fill(); } x.globalAlpha = 1;
+    x.fillStyle = '#0d1a28'; x.fillRect(-20, chao() - 24 * esc, W + 40, 24 * esc); const faixa = W / 6; for (let i = -1; i < 7; i++) { x.fillStyle = i % 2 ? '#2c8a45' : '#329a4e'; x.fillRect(i * faixa, chao() - 2, faixa + 1, H - chao() + 30); } x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(-20, chao() - 2, W + 40, 3);
+    escreve(String(toques), H * .2, (72 + aviso * 22) * esc, '#fff', 800); escreve(recorde ? 'Recorde: ' + recorde : 'toques', H * .2 + 54 * esc, 16 * esc, 'rgba(255,255,255,.75)', 600); desenhaBola();
+    for (const f of faiscas) { x.globalAlpha = f.v; x.fillStyle = '#ffe9a8'; x.beginPath(); x.arc(f.x, f.y, 3 * esc, 0, 7); x.fill(); } x.globalAlpha = 1;
+    if (fase === 'inicio') escreve('Toque na bola para começar', H * .7, 20 * esc, '#fff'); if (fase === 'fim') { escreve(toques >= recorde && toques ? 'Novo recorde!' : 'Caiu!', H * .36, 34 * esc, '#ffe08a', 800); escreve('Toque para jogar de novo', H * .36 + 36 * esc, 17 * esc, '#fff', 600); } x.restore();
+  };
+  const volta = (t) => { const k = Math.min(3, (t - t0) / 16.67 || 1); t0 = t; passo(k); desenha(); requestAnimationFrame(volta); };
+  addEventListener('resize', mede); mede(); poe(); requestAnimationFrame(volta); c.addEventListener('pointerdown', (e) => { e.preventDefault(); chuta(e.clientX, e.clientY); });
+  // no controle e no teclado: o botao chuta a bola, as setas dizem para que lado
+  const lado = { v: 0 }; window.__botao = (n, sim) => { if (n === 'left' || n === 'right') { lado.v = sim ? (n === 'left' ? -1 : 1) : 0; return true; } if (sim && (n === 'a' || n === 'start')) { if (fase !== 'jogo' || bola.y > H * .5) chuta(bola.x - lado.v * bola.r * .8, bola.y + bola.r * .5); return true; } };
+  addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { window.__botao('a', true); e.preventDefault(); } if (e.key === 'ArrowLeft') lado.v = -1; if (e.key === 'ArrowRight') lado.v = 1; }); addEventListener('keyup', (e) => { if (/Arrow(Left|Right)/.test(e.key)) lado.v = 0; });
+  window.__teste = () => ({ fase, toques, bola: { ...bola }, W, H });
+})();
+</script></body></html>

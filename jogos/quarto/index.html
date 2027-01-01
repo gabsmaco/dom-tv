@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR"><head><script src="../ponte.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Um quarto escuro</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#fff}iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}</style></head><body>
+<iframe id="q" src="jogo.html" title="Um quarto escuro" allow="autoplay"></iframe>
+<script>
+/* O jogo foi desenhado para uma janela de 920 pontos. Aqui ele abre nesse tamanho e encolhe ou cresce ate caber na tela. */
+(function () {
+  var q = document.getElementById('q');
+  function medir() { var w = innerWidth, h = innerHeight, l = h > w ? 720 : Math.max(960, Math.min(1180, w)), k = w / l; q.style.width = l + 'px'; q.style.height = Math.ceil(h / k) + 'px'; q.style.transform = 'scale(' + k + ')'; }
+  addEventListener('resize', medir); medir(); q.addEventListener('load', function () { try { q.contentWindow.focus(); } catch (e) {} });
+})();
+</script></body></html>

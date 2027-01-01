@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="../ponte.js" data-rato="1"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Defenda a base</title>
+  <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="../ajuste-labz.css"><script src="../ajuste-labz.js"></script></head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <h1>🏰 Defenda a base</h1>
+      <p class="tagline">Monte torres e não deixe ninguém chegar à base.</p>
+    </header>
+
+    <section class="hud" aria-label="Placar">
+      <div class="stat"><span class="stat-label">Dinheiro</span><span class="stat-value" id="money">100</span></div>
+      <div class="stat"><span class="stat-label">Vidas</span><span class="stat-value" id="lives">20</span></div>
+      <div class="stat"><span class="stat-label">Onda</span><span class="stat-value" id="wave">1</span></div>
+    </section>
+
+    <div class="stage">
+      <canvas id="game" width="520" height="520"></canvas>
+      <p class="message" id="message">Toque num quadro vazio para pôr uma torre (30).</p>
+    </div>
+
+    <footer class="controls">
+      <button class="btn" id="start">Chamar onda</button>
+      <button class="btn" id="restart">Recomeçar</button>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+ONOFF
+Autor: Daniel Marino e Brad Dunbar; versão web: Libre Arcade
+Licenca: MIT / GPL-3.0
+Original: https://github.com/linkingtechnologies/libre-arcade/tree/main/onoff
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.

@@ -1,0 +1,6 @@
+Tinta mágica
+Autor: Pavel Dobryakov
+Licenca: MIT
+Original: https://github.com/PavelDoGreat/WebGL-Fluid-Simulation
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.

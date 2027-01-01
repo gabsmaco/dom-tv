@@ -1,0 +1,6 @@
+Comet Pinball
+Autor: Patrick Haring e Christian Bürgi; versão web: Libre Arcade
+Licenca: Apache-2.0
+Original: https://github.com/linkingtechnologies/libre-arcade/tree/main/comet-pinball
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.
