@@ -1,13 +1,12 @@
 {
- "codigo": 45,
- "nome": "4.5",
+ "codigo": 46,
+ "nome": "4.6",
  "minimo": 24,
- "arquivo": "domtv-45.bin",
+ "arquivo": "domtv-46.bin",
  "tamanho": 633191,
- "sha256": "e4066431de53147b36a2b1e63a1e14ae45247013b817e2c4bbd9e404452ab7ef",
+ "sha256": "13be03ad60f07084c329461c378b0dcc6323d34bcfe469b53fd145dc1a312636",
  "novidades": [
-  "Conectar o celular à TV por QR code",
-  "O app avisa quando sai versão nova",
-  "Aba Jogos, com o jogo do seu PC"
+  "Seus jogos do PC ganham cartões na aba Jogos e abrem com um toque",
+  "Passo a passo do PC com os nomes em português"
  ]
 }
