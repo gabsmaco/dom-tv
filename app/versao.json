@@ -1,11 +1,11 @@
 {
- "codigo": 48,
- "nome": "4.8",
+ "codigo": 49,
+ "nome": "4.9",
  "minimo": 24,
- "arquivo": "domtv-48.bin",
+ "arquivo": "domtv-49.bin",
  "tamanho": 637287,
- "sha256": "e26b405b89b95d33ef300be4bab3fedf94b4c1fb830036964c533000949af6b3",
+ "sha256": "b985f74a5baa7f196c664dc3e168d5f672f66b55c6a85ec7c978a2ba298b9aef",
  "novidades": [
-  "Registro de erros: mostra por que um canal, uma rádio ou um vídeo não abriu"
+  "Conexão de addon melhorada"
  ]
 }
