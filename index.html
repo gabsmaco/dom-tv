@@ -49,7 +49,10 @@ button{background:#fff;color:#0B0D12;font-weight:800;margin-top:12px}
   function lembrar(k) { try { k ? localStorage.setItem(LEMBRAR, k) : localStorage.removeItem(LEMBRAR); } catch (e) {} }
   function bytes(k) { var s = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "=="), b = new Uint8Array(s.length), i; for (i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
   function pedir(msg) { $("titulo").textContent = "Dom TV"; $("trancado").hidden = false; $("erro").textContent = msg || ""; }
+  // A TV manda o celular para ca com o endereco dela: guarda, porque o final do endereco vai mudar.
+  function daTv() { var m = /[#&]tv=([\d.]{7,15}:\d{2,5}~[\w-]{16})$/.exec(location.hash); if (m) try { sessionStorage.setItem("domtv.tv", m[1]); } catch (e) {} }
   async function abrir(k) {
+    daTv();
     $("trancado").hidden = true; $("titulo").textContent = "Abrindo o Dom TV…";
     var r, cru, claro;
     try { r = await fetch("pagina.bin", { cache: "no-cache" }); if (!r.ok) throw 0; cru = new Uint8Array(await r.arrayBuffer()); }
