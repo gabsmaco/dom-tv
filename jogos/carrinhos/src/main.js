@@ -143,10 +143,24 @@ function release() {
   sync();
 }
 
+/** Dom TV: a crash or an explosion near a person's car shakes that person's pad. */
+function rumble() {
+  const bridge = window.__ponte;
+  if (!bridge) return;
+  for (const s of game.sounds) {
+    if (s.type !== 'crash' && s.type !== 'explosion') continue;
+    game.players.slice(0, 2).forEach((p, i) => {
+      if (p.ai || Math.hypot(p.car.x - s.x, p.car.y - s.y) > (s.type === 'crash' ? 4 : 15)) return;
+      bridge.vibrar(s.type === 'crash' ? Math.min(0.9, s.volume) : 1, s.type === 'crash' ? 120 : 400, i);
+    });
+  }
+}
+
 function frame(now) {
   const dt = last === null ? 0 : Math.min(Math.max(now - last, 0) / 1000, 0.02);
   last = now;
   game.step(dt);
+  rumble();
   sound.update(game);
   renderer.scene(game, text.hud);
   request = requestAnimationFrame(frame);

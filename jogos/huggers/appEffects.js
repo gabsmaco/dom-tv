@@ -176,6 +176,9 @@ function explosion(pos, radius=2)
     });
 
     playSound(sound_explosion, pos);
+
+    // Dom TV: vibra o controle de quem esta perto
+    window.__ponte && players.forEach((p, i)=> p.isDead() || window.__ponte.vibrar(percent(p.pos.distance(pos), radius, radius + 12), 250, i));
     debugFire && debugCircle(pos, maxRangeSquared**.5, '#f00', 2);
     debugFire && debugCircle(pos, radius**.5, '#ff0', 2);
 

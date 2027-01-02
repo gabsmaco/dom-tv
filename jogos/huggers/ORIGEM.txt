@@ -3,4 +3,4 @@ Autor: Frank Force
 Licenca: GPL-3.0
 Original: https://github.com/KilledByAPixel/SpaceHuggers
 
-Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js) e vibracao nas batidas. A licenca continua a mesma do original.

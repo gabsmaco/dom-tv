@@ -57,6 +57,7 @@ class entity_player_t extends entity_t {
 	_receive_damage(from, amount) {
 		if (this._last_damage < 0) {
 			audio_play(audio_sfx_hurt);
+			window.__ponte && window.__ponte.vibrar(0.9, 250);
 			super._receive_damage(from, amount);
 			this._last_damage = 2;
 		}

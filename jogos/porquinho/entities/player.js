@@ -435,6 +435,7 @@ class PlayerEntity extends me.Sprite {
       return;
     }
     playSound("sfx_hurt");
+    window.__ponte?.vibrar(0.8, 250);
     game.data.invincibleUntil = Date.now() + HIT_GRACE_MS;
     this.loseLife();
   }
