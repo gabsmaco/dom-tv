@@ -22,6 +22,7 @@
   };
   setInterval(function () { var E = w.EJS_emulator, p = w.__ponte; $('toca').hidden = !(E && E.started && p && p.semSom()); }, 250);   // no iPhone o som so liga com um toque
   $('toca').onclick = function () { w.__ponte.acordar(); };
+  addEventListener('unhandledrejection', function (e) { if (/wake lock/i.test(String(e.reason && e.reason.message))) e.preventDefault(); });   // quem mantem a tela acesa e o jogar.html
   function trazer(u, f) { var s = document.createElement('script'); s.src = u; s.onload = f; s.onerror = function () { $('falha').hidden = false; }; document.body.appendChild(s); }
   trazer('../retro/fflate.js', function () { trazer('../retro/dados/loader.js'); });
 })();
