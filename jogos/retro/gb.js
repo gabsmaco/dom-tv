@@ -4,7 +4,7 @@ window.GameBoy = (function () {
   'use strict';
   var RELOGIO = 4194304, L = 160, A = 144, AMOSTRAS = 2048, VOLUME = .5, VOLTA = 4 * 1024 * 1024;
   var CORES = [[62, 'Verde'], [0, 'Cinza'], [38, 'Colorido'], [64, 'Chocolate'], [66, 'Sorvete'], [67, 'Névoa'], [78, 'Lilás'], [82, 'Azul']];
-  var M = null, e = 0, som = null, tela = null, pincel = null, img = null, chave = '', colorido = false, fita = 0, dedos = 0, ultimo = 0, sobra = 0, proximo = 0, cor = 0, mudou = false, nova = false, voltando = false, erro = null;
+  var M = null, e = 0, som = null, tela = null, pincel = null, img = null, chave = '', colorido = false, fita = 0, dedos = 0, ultimo = 0, sobra = 0, proximo = 0, cor = 0, mudou = false, nova = false, voltando = false, erro = null, vezes = 1;
   var ver = function (p, n) { return new Uint8Array(M.HEAP8.buffer, p, n); };
   var agora = function () { return M._emulator_get_ticks_f64(e); };
 
@@ -21,7 +21,7 @@ window.GameBoy = (function () {
 
   // ---- som
   function somar() {
-    if (!som || som.state !== 'running' || voltando) return;
+    if (!som || som.state !== 'running' || voltando || vezes > 1) return;   // avancando rapido fica sem som
     var t = som.currentTime; if (proximo < t) proximo = t + .07; if (proximo > t + .3) return;
     var b = som.createBuffer(2, AMOSTRAS, som.sampleRate), x = ver(M._get_audio_buffer_ptr(e), AMOSTRAS * 2), l = b.getChannelData(0), r = b.getChannelData(1), v = VOLUME / 255;
     for (var i = 0; i < AMOSTRAS; i++) { l[i] = x[2 * i] * v; r[i] = x[2 * i + 1] * v; }
@@ -45,13 +45,13 @@ window.GameBoy = (function () {
   function volta(t) {
     if (erro) return; requestAnimationFrame(volta);
     var s = t / 1000, d = Math.min(Math.max(s - (ultimo || s), 0), 5 / 60); ultimo = s; if (!d) return;
-    try { var ate = agora() + d * RELOGIO - sobra; andar(ate); sobra = agora() - ate; if (nova) { nova = false; desenhar(); } } catch (x) { erro = x; throw x; }
+    try { var ate = agora() + d * vezes * RELOGIO - sobra; andar(ate); sobra = agora() - ate; if (nova) { nova = false; desenhar(); } } catch (x) { erro = x; throw x; }
   }
   function novaFita() { if (fita) M._rewind_delete(fita); if (dedos) M._joypad_delete(dedos); dedos = M._joypad_new(); fita = M._rewind_new_simple(e, 45, VOLTA); M._emulator_set_default_joypad_callback(e, dedos); }
   function voltarTempo(seg) {
     var t = agora(), alvo = Math.max(M._rewind_get_oldest_ticks_f64(fita), t - seg * RELOGIO); if (alvo > t - RELOGIO / 2) return false;
     voltando = true; var f = M._rewind_begin(e, fita, dedos), ok = M._rewind_to_ticks_wrapper(f, alvo) === 0; if (ok) andar(alvo);
-    M._emulator_set_default_joypad_callback(e, dedos); M._rewind_end(f); voltando = false; ultimo = sobra = proximo = 0; mudou = true; repor(); desenhar(); return ok;
+    M._emulator_set_default_joypad_callback(e, dedos); M._rewind_end(f); voltando = false; ultimo = sobra = proximo = 0; mudou = true; repor(); desenhar(); return ok && Math.max(1, Math.round((t - alvo) / RELOGIO));
   }
   function pintar(i) { cor = (i % CORES.length + CORES.length) % CORES.length; M._emulator_set_builtin_palette(e, CORES[cor][0]); try { localStorage.setItem('cor.' + chave, cor); } catch (x) {} return CORES[cor][1]; }
 
@@ -68,5 +68,5 @@ window.GameBoy = (function () {
     });
   }
   function botao(n, sim) { var f = e && M['_set_joyp_' + ({ a: 'A', b: 'B' }[n] || n)]; if (f && /^(a|b|select|start|up|down|left|right)$/.test(n)) f(e, sim ? 1 : 0); }
-  return { abrir: abrir, botao: botao, foto: function () { return tela.toDataURL('image/png'); }, ponto: ponto, porPonto: porPonto, voltarTempo: voltarTempo, trocarCor: function () { return pintar(cor + 1); }, colorido: function () { return colorido; }, guardar: guardar, pronto: function () { return !!e; }, segundos: function () { return e ? agora() / RELOGIO : 0; }, som: function () { return som && som.state; } };
+  return { abrir: abrir, botao: botao, foto: function () { return tela.toDataURL('image/png'); }, ponto: ponto, porPonto: porPonto, voltarTempo: voltarTempo, veloz: function (n) { vezes = n; proximo = 0; }, trocarCor: function () { return pintar(cor + 1); }, colorido: function () { return colorido; }, guardar: guardar, pronto: function () { return !!e; }, segundos: function () { return e ? agora() / RELOGIO : 0; }, som: function () { return som && som.state; } };
 })();

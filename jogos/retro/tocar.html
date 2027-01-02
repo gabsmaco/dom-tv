@@ -6,10 +6,10 @@
 #emu{position:fixed;inset:0}canvas.gb{position:absolute;inset:0;margin:auto;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}#falha{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#A9AFC4}.ejs_virtualGamepad_open{display:none!important}#meus{position:fixed;inset:0;overflow:auto;padding:22px 18px 40px;background:#0A0C14;display:flex;flex-direction:column;gap:14px;align-items:center}#meus>*{width:min(100%,520px)}
 h1{margin:0;font-size:1.4rem}p{margin:0;color:#A9AFC4}button,label.b{font:inherit;color:inherit;min-height:52px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-weight:700;padding:12px 16px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;width:1px;height:1px}button:focus-visible,label.b:focus-within{outline:3px solid #FFD60A;outline-offset:2px}
-#toca{position:fixed;inset:0;z-index:9;width:100%;border:0;border-radius:0;background:rgba(6,7,11,.78);font-size:1.25rem}#toca b{background:#fff;color:#0A0C14;border-radius:16px;padding:14px 24px}.l{display:flex;gap:8px}.l .j{flex:1;justify-content:flex-start;text-align:left;min-width:0;gap:10px}.l .j span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.l small{color:#A9AFC4;font-weight:600;margin-left:auto;flex:none}.l .x{width:52px;flex:none;color:#FFB3BE}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#toca{position:fixed;inset:0;z-index:9;width:100%;border:0;border-radius:0;background:rgba(6,7,11,.78);font-size:1.25rem}#toca b{background:#fff;color:#0A0C14;border-radius:16px;padding:14px 24px}#veloz{position:fixed;z-index:8;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 10px);min-height:44px;height:44px;min-width:56px;padding:0 12px;gap:6px;border-radius:22px;background:rgba(10,12,20,.42);border:1px solid rgba(255,255,255,.22);font-size:.95rem;opacity:.8;touch-action:manipulation}#veloz svg{width:22px;height:22px;fill:currentColor;display:block}#veloz span{display:none}#veloz.on{background:#FFD60A;color:#0A0C14;border-color:#FFD60A;opacity:1}#veloz.on span{display:inline}@media (orientation:landscape){#veloz{right:calc(env(safe-area-inset-right,0px) + 24px)}}.l{display:flex;gap:8px}.l .j{flex:1;justify-content:flex-start;text-align:left;min-width:0;gap:10px}.l .j span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.l small{color:#A9AFC4;font-weight:600;margin-left:auto;flex:none}.l .x{width:52px;flex:none;color:#FFB3BE}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 </style></head><body>
 <div id="emu"></div><p id="falha" hidden></p><button id="toca" hidden><b>Toque para começar</b></button>
-<main id="meus" hidden><h1>Abrir um jogo meu</h1><p>Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive e Master System. O arquivo pode estar em .zip. Use só jogos que são seus. Ele fica guardado neste aparelho.</p><label class="b">Escolher o arquivo<input type="file" id="arq"></label><p id="semJogo" role="status" hidden>Não achei um jogo nesse arquivo.</p><div id="qual" hidden><p id="qualT">De que aparelho é este jogo?</p><div class="g" id="sis" style="margin-top:10px"></div></div><div id="salvos" style="display:flex;flex-direction:column;gap:8px"></div></main>
+<button id="veloz" tabindex="-1" aria-label="Avançar rápido" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg><span>Rápido</span></button><main id="meus" hidden><h1>Abrir um jogo meu</h1><p>Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive e Master System. O arquivo pode estar em .zip. Use só jogos que são seus. Ele fica guardado neste aparelho.</p><label class="b">Escolher o arquivo<input type="file" id="arq"></label><p id="semJogo" role="status" hidden>Não achei um jogo nesse arquivo.</p><div id="qual" hidden><p id="qualT">De que aparelho é este jogo?</p><div class="g" id="sis" style="margin-top:10px"></div></div><div id="salvos" style="display:flex;flex-direction:column;gap:8px"></div></main>
 <script>
 (function () {
   'use strict';
@@ -24,25 +24,51 @@ label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;
     segaMD: { nome: 'Mega Drive', nucleo: 'genesis_plus_gx', ext: ['md', 'gen', 'smd'], idx: { x: 1, a: 0, b: 8, l: 10, y: 9, r: 11 }, ctl: { esq: 'cruz', bot: { x: 1, a: 1, b: 1 }, letras: { x: 'A', a: 'B', b: 'C' }, meio: { start: 'Start' } } },
     segaMS: { nome: 'Master System', nucleo: 'genesis_plus_gx', ext: ['sms', 'gg', 'sg'], idx: { a: 0, b: 8 }, ctl: { esq: 'cruz', bot: { a: 1, b: 1 }, letras: { a: '1', b: '2' }, meio: { start: 'Start' } } }
   };
+  var PESO = { mgba: 1401, nestopia: 1630, snes9x: 1504, genesis_plus_gx: 1634 };   // KB de cada nucleo em dados/cores, para a barra de progresso
   var atual = null, chave = '';
   function trazer(u) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.body.appendChild(s); }); }
   function falhou(t) { $('falha').textContent = t; $('falha').hidden = false; }
   function abrir(nome, sis, dados, prefixo) {   // dados: endereco do jogo ou os bytes dele
     atual = SIS[sis]; sistema = sis; chave = (prefixo || '') + nome; $('meus').hidden = true;
-    try { if (window.parent !== window) window.parent.postMessage({ domtvJogo: 'sistema', ctl: atual.ctl, nome: nome, dois: !!atual.nucleo && sis !== 'gba' }, '*'); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ domtvJogo: 'sistema', ctl: atual.ctl, nome: nome, dois: !!atual.nucleo && sis !== 'gba', carga: atual.nucleo && [600 + PESO[atual.nucleo], 9] }, '*'); } catch (e) {}
     if (!atual.nucleo) {
       var b = typeof dados === 'string' ? fetch(dados).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (x) { return new Uint8Array(x); }) : Promise.resolve(dados);
       Promise.all([b, trazer('gb/binjgb.js').then(function () { return trazer('gb.js'); })]).then(function (r) { return window.GameBoy.abrir($('emu'), r[0], chave); }).then(comecar).catch(function (e) { console.warn(e); falhou(e && e.message === 'arquivo' ? 'Este arquivo não é um jogo de Game Boy.' : 'Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
       return;
     }
-    var w = window; w.EJS_player = '#emu'; w.EJS_core = atual.nucleo; w.EJS_gameUrl = new File([dados], nome + '.' + atual.ext[0]); w.EJS_gameName = chave; w.EJS_gameID = 1; w.EJS_pathtodata = 'dados/'; w.EJS_startOnLoaded = true; w.EJS_onGameStart = comecar; w.EJS_language = 'pt-BR'; w.EJS_color = '#7048E8'; w.EJS_backgroundColor = '#000'; w.EJS_threads = false; w.EJS_volume = .8;
+    var w = window; w.EJS_player = '#emu'; w.EJS_core = atual.nucleo; w.EJS_gameUrl = new File([dados], nome + '.' + atual.ext[0]); w.EJS_gameName = chave; w.EJS_gameID = 1; w.EJS_pathtodata = 'dados/'; w.EJS_startOnLoaded = true; w.EJS_onGameStart = comecar; w.EJS_ready = semLetreiro; w.EJS_language = 'pt-BR'; w.EJS_color = '#7048E8'; w.EJS_backgroundColor = '#000'; w.EJS_threads = false; w.EJS_volume = .8;
     w.EJS_defaultOptions = { 'virtual-gamepad': 'disabled', 'save-state-location': 'browser' }; w.EJS_Buttons = { gamepad: false, cheat: false, netplay: false, contextMenu: false, screenRecord: false, exitEmulation: false, fullscreen: false, cacheManager: false, rightClick: false, screenshot: false };
     trazer('fflate.js').then(function () { return trazer('dados/loader.js'); }).catch(function () { falhou('Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
   }
   window.__botao = function (n, sim, jogador) {
-    if (!atual) return false; if (!atual.nucleo) { if (window.GameBoy && !jogador) window.GameBoy.botao(n, sim); return true; }
+    if (!atual) return false; if (n === 'zr' && !jogador) { gatilho(sim); return true; } if (!atual.nucleo) { if (window.GameBoy && !jogador) window.GameBoy.botao(n, sim); return true; }
     var i = n in DIR ? DIR[n] : atual.idx[n], g = window.EJS_emulator && window.EJS_emulator.gameManager; if (i !== undefined && g && g.functions) try { g.functions.simulateInput(jogador ? 1 : 0, i, sim ? 1 : 0); } catch (e) {} return true;
   };
+  // ---- avancar rapido: tres vezes a velocidade, sem som. Botao na tela, menu de pausa e RT do controle (toque liga e desliga; segurando, vale enquanto aperta)
+  var veloz = false, apertou = 0, NA_TV = false; try { NA_TV = window.parent !== window && window.parent.document.body.classList.contains('tv'); } catch (e) {}
+  function semLetreiro() { window.EJS_emulator.on('saveDatabaseLoaded', function (FS) { var n = '/home/web_user/.config/retroarch/retroarch.cfg'; try { FS.writeFile(n, FS.readFile(n, { encoding: 'utf8' }) + 'video_font_enable = "false"\n'); } catch (e) { console.warn(e); } }); }   // os avisos do emulador saem em ingles por cima do jogo
+  function calar(sim) { try { window.EJS_emulator.Module.AL.currentCtx.sources.forEach(function (s) { s.gain.gain.value = sim ? 0 : window.EJS_emulator.volume; }); } catch (e) {} }   // nao usa o setVolume do emulador, que guardaria o volume zero
+  function avancar(sim) {
+    if (!pronto()) return; if (!atual.nucleo) window.GameBoy.veloz(sim ? 3 : 1); else { var g = window.EJS_emulator.gameManager; if (sim) g.setFastForwardRatio(3); g.toggleFastForward(sim ? 1 : 0); calar(sim); }
+    veloz = sim; var b = $('veloz'); b.classList.toggle('on', sim); b.setAttribute('aria-pressed', sim); mostrarVeloz();
+  }
+  function mostrarVeloz() { $('veloz').hidden = !pronto() || (NA_TV && !veloz); }   // na TV o botao so aparece para avisar que esta ligado
+  function gatilho(sim) { if (sim) { apertou = veloz ? 0 : performance.now(); avancar(!veloz); } else { if (apertou && performance.now() - apertou > 350) avancar(false); apertou = 0; } }
+  // ---- voltar no tempo nos emuladores grandes: uma copia do jogo a cada 2 segundos de jogo, na memoria.
+  // No maximo 12 MB e 30 segundos. Os mesmos pedacos de memoria sao usados de novo, para nao travar TV fraca.
+  var COPIA = 120, TETO = 12 * 1048576, MAX = 15, copias = [], livres = [], desvio = 0;
+  var posicao = function () { return window.EJS_emulator.gameManager.getFrameNum() - desvio; };
+  function copiar() {
+    if (!pronto() || !atual.nucleo || window.__ponte && window.__ponte.estaPausado()) return; var p = posicao(), u = copias[copias.length - 1]; if (u && p >= u.p && p - u.p < COPIA) return; if (u && p < u.p) esquecer();
+    var E = window.EJS_emulator, s = E.gameManager.functions.saveStateInfo().split('|'), n = +s[0], de = +s[1]; if (s[2] !== '1' || !n) return;
+    var cabe = Math.max(2, Math.min(MAX, Math.floor(TETO / n))); while (copias.length >= cabe) livres.push(copias.shift().d);
+    var d = livres.pop(); if (!d || d.length !== n) { livres = []; d = new Uint8Array(n); } d.set(E.Module.HEAPU8.subarray(de, de + n)); copias.push({ p: p, d: d });
+  }
+  function esquecer() { copias.forEach(function (c) { livres.push(c.d); }); copias = []; }
+  function voltarTempo(seg) {   // devolve quantos segundos voltou, ou 0
+    if (!atual.nucleo) return window.GameBoy.voltarTempo(seg); var p = posicao(), alvo = p - seg * 60, m = -1; copias.forEach(function (c, i) { if (p - c.p > 30 && (m < 0 || Math.abs(c.p - alvo) < Math.abs(copias[m].p - alvo))) m = i; }); if (m < 0) return 0;
+    var c = copias[m]; copias.splice(m + 1).forEach(function (x) { livres.push(x.d); }); window.EJS_emulator.gameManager.loadState(c.d); desvio += p - c.p; return Math.max(1, Math.round((p - c.p) / 60));
+  }
   // ---- pontos salvos: tres espacos, mais o que fica guardado sozinho ao parar. Cada um tem data e foto da tela
   var ESPACOS = [1, 2, 3], sistema = '', ultimaVez = null, perguntando = false, seguiu = false, comecou = 0, naTela = null, retrato = null;
   var lugar = function (n) { return [chave, sistema, n].join('|'); }, pegar = function (k) { return banco('pontos', function (s) { return s.get(k); }); }, pronto = function () { var G = window.GameBoy, E = window.EJS_emulator; return !!(G && G.pronto() || E && E.gameManager && E.started); };
@@ -52,7 +78,7 @@ label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;
   function espacos() { return Promise.all(ESPACOS.map(function (n) { return pegar(lugar(n)); })).then(function (l) { return l[0] ? l : velho().then(function (v) { l[0] = v; return l; }); }); }
   function capturar() { return atual.nucleo ? { dados: window.EJS_emulator.gameManager.getState(), foto: recortar(retrato) } : { dados: window.GameBoy.ponto(), foto: window.GameBoy.foto ? window.GameBoy.foto() : '' }; }
   function gravar(n, p) { return banco('pontos', function (s) { return s.put({ nome: lugar(n), dados: p.dados, foto: p.foto, quando: new Date().getTime() }); }); }   // Date.now nao serve: a ponte desconta o tempo em pausa
-  function voltarPara(x, ok) { if (!atual.nucleo) { if (!window.GameBoy.porPonto(x.dados)) return 'Este ponto não abriu. Tente outro.'; } else window.EJS_emulator.gameManager.loadState(new Uint8Array(x.dados)); seguiu = true; return ok; }
+  function voltarPara(x, ok) { if (!atual.nucleo) { if (!window.GameBoy.porPonto(x.dados)) return 'Este ponto não abriu. Tente outro.'; } else { window.EJS_emulator.gameManager.loadState(new Uint8Array(x.dados)); esquecer(); } seguiu = true; return ok; }
   function quando(t) {
     if (!t) return 'Salvo antes, sem data'; var d = new Date(t), h = new Date(), o = new Date(h.getFullYear(), h.getMonth(), h.getDate() - 1), dia = d.toDateString() === h.toDateString() ? 'Hoje' : d.toDateString() === o.toDateString() ? 'Ontem' : d.toLocaleDateString('pt-BR');
     return dia + ', ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -77,7 +103,7 @@ label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;
     window.__guardando = gravar('auto', naTela).catch(function (e) { console.warn(e); });
   };
   function comecar() {   // o jogo abriu: se ha algo guardado da ultima vez, pergunta
-    comecou = performance.now(); if (atual.nucleo) setInterval(function () { fotografar(0); }, 1000); perguntando = true;
+    comecou = performance.now(); if (atual.nucleo) { setInterval(function () { fotografar(0); }, 1000); setInterval(copiar, 250); } mostrarVeloz(); perguntando = true;
     pegar(lugar('auto')).catch(function () { return null; }).then(function (x) {
       ultimaVez = x; if (!x || (j !== 'meu' && q.get('novo') === '1') || window.parent === window) { perguntando = false; return; }
       window.__pergunta = { titulo: 'Continuar de onde parou?', itens: [{ nome: 'Continuar', sub: quando(x.quando), foto: x.foto, f: function () { perguntando = false; return voltarPara(x, 'Continuando de onde você parou'); } }, { nome: 'Começar do início', f: function () { perguntando = false; comecou = performance.now(); } }] };
@@ -100,8 +126,8 @@ label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;
   }
   window.__extras = function () {
     if (!pronto()) return []; var G = window.GameBoy, l = [{ nome: 'Salvar este ponto', tela: telaSalvar }, { nome: 'Voltar a um ponto salvo', tela: telaVoltar }];
-    if (atual.nucleo) return l;
-    l.push({ nome: 'Voltar 10 segundos', f: function () { return G.voltarTempo(10) ? 'Voltei 10 segundos' : 'Ainda não dá para voltar'; } });
+    l.push({ nome: 'Voltar 10 segundos', f: function () { var s = voltarTempo(10); return !s ? 'Ainda não dá para voltar' : s === 1 ? 'Voltei 1 segundo' : 'Voltei ' + s + ' segundos'; } });
+    l.push({ nome: veloz ? 'Velocidade normal' : 'Avançar rápido', f: function () { avancar(!veloz); return veloz ? 'Avançando rápido, sem som' : 'Velocidade normal'; } }); if (atual.nucleo) return l;
     if (!G.colorido()) l.push({ nome: 'Trocar as cores', f: function () { return 'Cores: ' + G.trocarCor(); } }); return l;
   };
   // o iPhone so deixa o som tocar depois de um toque, e sem o som o emulador espera parado
@@ -129,6 +155,8 @@ label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;
       return trazer('fflate.js').then(function () { var z = fflate.unzipSync(d), n = Object.keys(z).filter(function (k) { return z[k].length && !/^__MACOSX|\/\./.test(k) && sistemaDe(k, z[k]); })[0]; if (!n) throw 0; escolher(n.split('/').pop(), z[n]); });
     }).catch(function () { $('semJogo').hidden = false; });
   }
+  $('veloz').onmousedown = function (e) { e.preventDefault(); };   // o foco continua no jogo
+  $('veloz').onclick = function () { avancar(!veloz); };
   $('toca').onclick = function () { window.__ponte.acordar(); };
   $('arq').onchange = function () { var f = this.files[0]; this.value = ''; if (f) comArquivo(f); };
   if (j === 'meu') { $('meus').hidden = false; listar(); } else fetch('../lista.json').then(function (r) { return r.json(); }).then(function (l) { var x = l.jogos.find(function (y) { return y.id === j; }); abrir(x.nome, 'gb', 'roms/' + x.rom, 'dt-'); }).catch(function () { falhou('Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
