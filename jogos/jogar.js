@@ -259,10 +259,27 @@
 
   // ---------- abre o jogo
   var tDemora, trava = null;
+  // barra de progresso dos jogos pesados: [KB, arquivos] que cada um baixa ate aparecer, ja descompactados (medido em 02/01/2027).
+  // Os emuladores grandes dizem o tamanho na hora, pela mensagem 'sistema'. Se o jogo mudar de tamanho, a barra so fica menos exata.
+  var CARGA = { hexgl: [1270, 37], carrinhos: [3788, 38], porquinho: [941, 7], torre: [883, 39], freedoom: [12007, 12] }, carga = null, tCarga = 0;
+  function comecarCarga(c) { fimCarga(); carga = { kb: c[0], n: c[1], p: 0, mexeu: performance.now(), visto: -1, abriu: false, voo: [] }; $('carga').hidden = false; $('girando').classList.add('com-barra'); textoCarga(); pintarCarga(); tCarga = setInterval(andarCarga, 150); }
+  function fimCarga() { clearInterval(tCarga); carga = null; $('carga').hidden = true; $('girando').classList.remove('com-barra'); }
+  function textoCarga() { $('gDeNovo').hidden = true; $('gTexto').textContent = 'Abrindo ' + ($('bNome').textContent || jogo.nome) + '…' + (jogo.peso > 4 ? '\nNa primeira vez demora um pouco.' : ''); }
+  function pintarCarga() { var n = Math.floor(carga.p * 100), c = $('carga'); c.firstElementChild.setAttribute('aria-valuenow', n); c.querySelector('i').style.transform = 'translateX(' + (n - 100) + '%)'; c.querySelector('b').textContent = n + '%'; }
+  // arquivo grande so aparece na lista do navegador quando termina: aqui se conta o que ja chegou dele
+  function contarVoo(w) { var manda = w.XMLHttpRequest.prototype.send; w.XMLHttpRequest.prototype.send = function () { var x = { n: 0 }, c = carga; if (c) { c.voo.push(x); this.addEventListener('progress', function (e) { x.n = e.loaded; }); this.addEventListener('loadend', function () { c.voo.splice(c.voo.indexOf(x), 1); }); } return manda.apply(this, arguments); }; }
+  function chegou(w, r) { try { w.performance.getEntriesByType('resource').forEach(function (x) { r.n++; r.b += x.decodedBodySize || 0; }); for (var i = 0; i < w.frames.length; i++) chegou(w.frames[i], r); } catch (e) {} return r; }
+  function andarCarga() {
+    var w = moldura.contentWindow, c = carga, t = performance.now(), r = chegou(w, { n: 0, b: 0 }), b = c.voo.reduce(function (s, x) { return s + x.n; }, r.b), E = null, emu = false, falha = null;
+    try { emu = !!w.EJS_player; E = w.EJS_emulator; falha = w.document.getElementById('falha'); } catch (e) {}
+    c.p = Math.max(c.p, Math.min(.99, b ? b / 1024 / c.kb : r.n / c.n)); if (b + r.n !== c.visto) { c.visto = b + r.n; c.mexeu = t; if (!$('gDeNovo').hidden) textoCarga(); }
+    if (falha && !falha.hidden || (emu ? E && (E.started || E.failedToStart) : c.abriu && (c.p > .97 || t - c.mexeu > 5000))) { fimCarga(); $('girando').hidden = true; foca(); return; }
+    pintarCarga(); if (c.p > .98) $('gTexto').textContent = 'Preparando ' + ($('bNome').textContent || jogo.nome) + '…'; if (t - c.mexeu > 20000 && $('gDeNovo').hidden) { $('gTexto').textContent = c.p > .98 ? 'Está demorando. Tente de novo.' : 'Está demorando. Confira a internet.'; $('gDeNovo').hidden = false; }
+  }
   function carregar(novo) {
-    $('girando').hidden = false; $('gTexto').textContent = 'Abrindo ' + jogo.nome + '…' + (jogo.peso > 4 ? '\nNa primeira vez demora um pouco.' : ''); $('gDeNovo').hidden = true; usaSeta = false; $('seta').hidden = true;
-    if (moldura) moldura.remove(); moldura = document.createElement('iframe'); moldura.id = 'jogo'; moldura.title = jogo.nome; moldura.setAttribute('allow', 'autoplay; fullscreen; gamepad; accelerometer; gyroscope; screen-wake-lock'); moldura.addEventListener('load', function () { clearTimeout(tDemora); setTimeout(function () { $('girando').hidden = true; foca(); }, 250); });
-    moldura.src = jogo.url ? jogo.url + (novo === true ? '&novo=1' : '') : jogo.id + '/index.html'; $('palco').insertBefore(moldura, $('palco').firstChild); clearTimeout(tDemora); tDemora = setTimeout(function () { $('gTexto').textContent = 'Está demorando. Confira a internet.'; $('gDeNovo').hidden = false; }, 20000);
+    $('girando').hidden = false; fimCarga(); textoCarga(); if (CARGA[id]) comecarCarga(CARGA[id]); usaSeta = false; $('seta').hidden = true;
+    if (moldura) moldura.remove(); moldura = document.createElement('iframe'); moldura.id = 'jogo'; moldura.title = jogo.nome; moldura.setAttribute('allow', 'autoplay; fullscreen; gamepad; accelerometer; gyroscope; screen-wake-lock'); moldura.addEventListener('load', function () { clearTimeout(tDemora); if (carga) carga.abriu = true; setTimeout(function () { if (!carga) $('girando').hidden = true; foca(); }, 250); });
+    moldura.src = jogo.url ? jogo.url + (novo === true ? '&novo=1' : '') : jogo.id + '/index.html'; $('palco').insertBefore(moldura, $('palco').firstChild); clearTimeout(tDemora); if (!carga) tDemora = setTimeout(function () { $('gTexto').textContent = 'Está demorando. Confira a internet.'; $('gDeNovo').hidden = false; }, 20000);
   }
   function acordado() { try { if (navigator.wakeLock && rodando && !document.hidden) navigator.wakeLock.request('screen').then(function (w) { trava = w; }).catch(function () {}); } catch (e) {} }
   function jogar() { $('inicio').hidden = $('ajuda').hidden = true; rodando = true; if (TOQUE && podeCheia()) telaCheia(); mostrarControle(querControle()); carregar(); acordado(); try { var r = JSON.parse(localStorage.getItem('domtv.jogos.rec') || '[]').filter(function (x) { return x !== id; }); r.unshift(id); localStorage.setItem('domtv.jogos.rec', JSON.stringify(r.slice(0, 20))); } catch (e) {} manda({ domtvJogo: 'jogando', id: id }); }
@@ -282,7 +299,7 @@
   addEventListener('message', function (e) {
     var d = e.data || {}; if (!d.domtvJogo) return;
     if (e.source === window.parent && DENTRO) { if (d.domtvJogo === 'voltar') voltar(); if (d.domtvJogo === 'bordas') { ['t', 'r', 'b', 'l'].forEach(function (k) { dadas[k] = Math.max(0, Math.min(120, +d[k] || 0)); }); medir(); arrumar(); arrumar(); pintar(); } if (d.domtvJogo === 'tecla' && d.n) { if (d.sim) remoto.b[d.n] = 1; else delete remoto.b[d.n]; if (aberta()) { if (d.sim) { if (d.n === 'up' || d.n === 'down') mover(d.n === 'up' ? -1 : 1); else if (d.n === 'a' && document.activeElement) document.activeElement.click(); } remoto = zero(); } else aplicar(); } }
-    else if (moldura && e.source === moldura.contentWindow) { if (d.domtvJogo === 'vibrar') vibrar(d.f, d.ms, d.j); if (d.domtvJogo === 'sistema') { ctl = d.ctl || null; dois = !!d.dois; chaveBt = id === 'meu' ? 'meu:' + d.nome : id; $('bNome').textContent = $('mNome').textContent = d.nome || jogo.nome; montarControle(); mostrarControle(querControle()); arrumar(); } if (d.domtvJogo === 'menu') abrirMenu(); if (d.domtvJogo === 'pergunta') perguntar(); }
+    else if (moldura && e.source === moldura.contentWindow) { if (d.domtvJogo === 'carregou' && carga) try { contarVoo(moldura.contentWindow); } catch (x) {} if (d.domtvJogo === 'vibrar') vibrar(d.f, d.ms, d.j); if (d.domtvJogo === 'sistema') { ctl = d.ctl || null; dois = !!d.dois; chaveBt = id === 'meu' ? 'meu:' + d.nome : id; $('bNome').textContent = $('mNome').textContent = d.nome || jogo.nome; montarControle(); mostrarControle(querControle()); arrumar(); if (d.carga) { $('girando').hidden = false; comecarCarga(d.carga); carga.abriu = true; try { contarVoo(moldura.contentWindow); } catch (x) {} } } if (d.domtvJogo === 'menu') abrirMenu(); if (d.domtvJogo === 'pergunta') perguntar(); }
   });
   window.__tocador = { estado: function () { return { jogo: jogo && jogo.id, rodando: rodando, pausa: emPausa, pad: temPad, pads: nPads, dois: dois, fisico: fisico, fisico2: fisico2, controle: !B.classList.contains('sem-ctl'), tela: tela, seta: usaSeta, pecas: pecas.map(function (p) { return { n: p.nome || p.lado, t: p.tipo, x: p.px, y: p.py }; }) }; }, ponte: ponte };
 
