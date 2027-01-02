@@ -75,14 +75,23 @@ button.fraco{background:none;color:#fff;border:2px solid #343A4B}
   // devolve o motivo de nao abrir, ou nada quando a pagina abriu
   async function abrir(nome, senha, kek) {
     var l, e, x, k, cru, html;
-    try { l = await logins(); } catch (er) { return "Não consegui falar com o Dom TV. Confira a internet e tente de novo."; }
-    try { e = l.n[await id(nome)]; k = kek || await derivar(senha, de64(e.s), l.voltas); x = JSON.parse(new TextDecoder().decode(await destrancar(de64(e.c), k))); }
+    var g = kek && guardada(), devagar = function () { return setTimeout(function () { $(kek ? "titulo" : "e1").textContent = "A internet está lenta. Ainda estou tentando…"; }, 8000); }, lento = devagar();
+    espera = "";
+    try { l = await prazo(logins(), g && g.c ? 8000 : 25000); }
+    catch (er) {
+      // Sem rede, quem ja entrou neste aparelho abre com o que ficou guardado, por ate 7 dias (a mesma regra do app).
+      if (!g || !g.c || Date.now() - g.visto > 6048e5) { espera = kek ? "conta" : "senha"; return semRede() || (g && g.c ? "Este aparelho ficou 7 dias sem conferir o login. Confira a internet e tente de novo." : "Não consegui falar com o Dom TV. Confira a internet e tente de novo."); }
+      l = null;
+    }
+    finally { clearTimeout(lento); }
+    try { e = l ? l.n[await id(nome)] : { c: g.c }; k = kek || await derivar(senha, de64(e.s), l.voltas); x = JSON.parse(new TextDecoder().decode(await destrancar(de64(e.c), k))); }
     catch (er) { if (kek) guardar(null); return kek ? "Entre de novo: este login foi bloqueado ou a senha mudou." : "Login ou senha não confere."; }
-    if (x.ate && x.ate < l.hora) return "Seu acesso venceu. Fale com o dono do Dom TV.";
-    try { var r = await fetch("pagina.bin", { cache: "no-cache" }); if (!r.ok) throw 0; cru = new Uint8Array(await r.arrayBuffer()); } catch (er) { return "Não consegui baixar a página. Confira a internet e tente de novo."; }
+    if (x.ate && x.ate < (l ? l.hora : Date.now())) return "Seu acesso venceu. Fale com o dono do Dom TV.";
+    lento = devagar();
+    try { var r = await fetch("pagina.bin", { cache: "no-cache" }); if (!r.ok) throw 0; cru = new Uint8Array(await r.arrayBuffer()); } catch (er) { espera = kek ? "conta" : "senha"; return semRede() || "Não consegui baixar a página. Confira a internet e tente de novo."; } finally { clearTimeout(lento); }
     try { html = await new Response(new Blob([await destrancar(cru, de64(x.k))]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
     catch (er) { return "DecompressionStream" in window ? "O Dom TV está sendo atualizado. Espere alguns minutos e tente de novo." : "Este navegador é antigo demais para abrir o Dom TV."; }
-    guardar({ login: nome, kek: em64(k), ate: x.ate || 0, visto: Date.now() }); daTv();
+    guardar({ login: nome, kek: em64(k), c: e.c, ate: x.ate || 0, visto: l ? Date.now() : g.visto }); daTv();
     try { history.replaceState(null, "", location.pathname); } catch (er) {}
     document.open(); document.write(html); document.close();
     return "";
@@ -111,6 +120,20 @@ button.fraco{background:none;color:#fff;border:2px solid #343A4B}
   });
   $("copiar").onclick = async function () { var ok = true; try { await navigator.clipboard.writeText($("cod").value); } catch (e) { $("cod").focus(); $("cod").select(); ok = document.execCommand("copy"); } $("e3").textContent = ok ? "Código copiado." : "Toque e segure no código para copiar."; };
   $("ir").onclick = function () { ver("criar", "Primeiro acesso"); }; $("volta").onclick = $("pronto").onclick = function () { ver("entrar", "Entrar no Dom TV"); };
+  // Sem internet: avisa na hora e, quando ela volta, tenta de novo com o que ja estava escrito ou guardado.
+  var espera = "";
+  function semRede() { return navigator.onLine === false ? "Sem internet. Quando ela voltar, eu entro sozinho." : ""; }
+  function prazo(p, ms) { return Promise.race([p, new Promise(function (ok, no) { setTimeout(no, ms); })]); }
+  addEventListener("offline", function () { if (!$("entrar").hidden && !$("b1").disabled) $("e1").textContent = "Sem internet. Confira o Wi-Fi ou os dados do celular."; });
+  addEventListener("online", async function () {
+    if ($("entrar").hidden || $("b1").disabled) return;
+    var q = espera, s = guardada(), m; espera = ""; $("e1").textContent = "";
+    if (q === "senha" && $("l1").value.trim() && $("s1").value) return $("b1").click();
+    if (q !== "conta" || !s || !s.kek || $("s1").value) return;
+    $("b1").disabled = true; $("e1").textContent = "A internet voltou. Entrando…";
+    m = await abrir(s.login, "", de64(s.kek)); if (!m) return;
+    $("b1").disabled = false; $("titulo").textContent = "Entrar no Dom TV"; $("e1").textContent = m;
+  });
   (async function () {
     var s = guardada(), m = s && s.kek ? await abrir(s.login, "", de64(s.kek)) : " ";
     if (!m) return;
