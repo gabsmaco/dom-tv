@@ -148,29 +148,48 @@
     if (!rodando || !n) return; e.preventDefault(); if (remoto.b[n]) return; remoto.b[n] = 1; aplicar(); var p = ponte(); if (p) p.acordar();
   });
   addEventListener('keyup', function (e) { var n = REM[e.key] || RCOD[e.keyCode]; if (n && remoto.b[n]) { delete remoto.b[n]; aplicar(); } });
-  function foca() { if (!moldura) return; if (NA_TV) { window.focus(); if (document.activeElement && document.activeElement !== B) document.activeElement.blur(); } else try { moldura.focus(); moldura.contentWindow.focus(); } catch (e) {} }
+  function foca() { if (!moldura || aberta()) return; if (NA_TV) { window.focus(); if (document.activeElement && document.activeElement !== B) document.activeElement.blur(); } else try { moldura.focus(); moldura.contentWindow.focus(); } catch (e) {} }
 
   // ---------- telas: inicio e pausa
-  var aberta = function () { return !$('inicio').hidden ? $('inicio') : !$('menu').hidden ? $('menu') : null; };
+  var folhaP = document.createElement('section'); folhaP.className = 'folha'; folhaP.id = 'pontos'; folhaP.hidden = true; folhaP.setAttribute('role', 'dialog'); folhaP.setAttribute('aria-modal', 'true'); folhaP.setAttribute('aria-labelledby', 'pNome'); folhaP.innerHTML = '<div class="cx"><h1 id="pNome"></h1><p id="pTexto"></p><div id="pLista"></div><button class="btn" id="pVoltar">Voltar</button></div>'; B.insertBefore(folhaP, $('aviso'));
+  var aberta = function () { return !$('inicio').hidden ? $('inicio') : !folhaP.hidden ? folhaP : !$('menu').hidden ? $('menu') : null; };
   function mover(d) { var l = Array.from(aberta().querySelectorAll('button')).filter(function (b) { return b.offsetParent !== null || b.offsetWidth; }), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus(); }
+  function fazer(f) { fecharMenu(); Promise.resolve().then(f).then(function (r) { if (r) avisar(r); }).catch(function () { avisar('Não deu certo. Tente de novo.'); }); }
+  // lista com foto e data, mandada pelo jogo: {titulo, texto, itens: [{nome, sub, foto, vazio, confirma, f}]}
+  var perguntando = false;
+  function abrirPontos(t, pergunta) {
+    perguntando = !!pergunta; $('pNome').textContent = t.titulo; $('pTexto').textContent = t.texto || ''; $('pTexto').hidden = !t.texto; $('pVoltar').hidden = perguntando; var c = $('pLista'); c.textContent = '';
+    t.itens.forEach(function (x, i) {
+      var b = document.createElement('button'), s = document.createElement('span'), n = document.createElement('b'), m = document.createElement('small'), certeza = false; b.className = 'ponto' + (x.vazio ? ' vazio' : '') + (x.sub ? '' : ' so') + (perguntando && !i ? ' claro' : ''); n.textContent = x.nome; m.textContent = x.sub || '';
+      if (x.sub) { var f = document.createElement('i'); if (x.foto) f.style.backgroundImage = 'url("' + x.foto + '")'; b.appendChild(f); } s.appendChild(n); if (x.sub) s.appendChild(m); b.appendChild(s);
+      b.onclick = function () { if (x.confirma && !certeza) { certeza = true; b.classList.add('certeza'); m.textContent = x.confirma; return; } fazer(x.f); };
+      b.onblur = function () { if (certeza) { certeza = false; b.classList.remove('certeza'); m.textContent = x.sub; } }; c.appendChild(b);
+    });
+    $('menu').hidden = true; folhaP.hidden = false; folhaP.scrollTop = 0; var a = folhaP.querySelector('button:not([hidden])'); a.focus({ preventScroll: true }); if (!NA_TV && !temPad) a.blur();
+  }
+  function fecharPontos() { folhaP.hidden = true; $('menu').hidden = false; $('mSegue').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('mSegue').blur(); }
+  function perguntar() { var t = null; try { t = moldura.contentWindow.__pergunta; } catch (e) {} if (!t || !rodando) return; if (!emPausa) { soltarTudo(); fisico = zero(); emPausa = true; var p = ponte(); if (p) p.pausar(true); } abrirPontos(t, true); }
   function extras() {
     var c = $('mExtras'), l = []; c.textContent = ''; try { l = moldura.contentWindow.__extras ? moldura.contentWindow.__extras() : []; } catch (e) {}
-    l.forEach(function (x) { var b = document.createElement('button'); b.className = 'btn'; b.textContent = x.nome; b.onclick = function () { fecharMenu(); Promise.resolve().then(x.f).then(function (r) { if (r) avisar(r); }).catch(function () { avisar('Não deu certo. Tente de novo.'); }); }; c.appendChild(b); }); c.hidden = !l.length;
+    l.forEach(function (x) { var b = document.createElement('button'); b.className = 'btn'; b.textContent = x.nome; b.onclick = function () { if (!x.tela) return fazer(x.f); x.tela().then(function (t) { if (!$('menu').hidden) abrirPontos(t); }).catch(function () { avisar('Não deu certo. Tente de novo.'); }); }; c.appendChild(b); }); c.hidden = !l.length;
   }
-  function abrirMenu() { if (!rodando || emPausa) return; soltarTudo(); extras(); fisico = zero(); emPausa = true; var p = ponte(); if (p) p.pausar(true); $('mTamT').textContent = 'Tamanho ' + Math.round(gosto.t * 100) + '%'; $('menu').hidden = false; $('mSegue').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('mSegue').blur(); }
-  function fecharMenu() { $('menu').hidden = true; emPausa = false; var p = ponte(); if (p) { p.pausar(false); p.acordar(); } antes = {}; foca(); }
-  function voltar() { if (!$('inicio').hidden) return sair(); if (emPausa) return sair(); if (rodando) abrirMenu(); else sair(); }
-  function sair() { soltarTudo(); rodando = false; if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); if (DENTRO) manda({ domtvJogo: 'sair' }); else if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) history.back(); else location.href = '../'; }
+  function abrirMenu() { if (!rodando || emPausa) return; soltarTudo(); try { if (moldura.contentWindow.__aoPausar) moldura.contentWindow.__aoPausar(); } catch (e) {} extras(); fisico = zero(); emPausa = true; var p = ponte(); if (p) p.pausar(true); $('mTamT').textContent = 'Tamanho ' + Math.round(gosto.t * 100) + '%'; $('menu').hidden = false; $('mSegue').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('mSegue').blur(); }
+  function fecharMenu() { $('menu').hidden = folhaP.hidden = true; perguntando = false; emPausa = false; var p = ponte(); if (p) { p.pausar(false); p.acordar(); } antes = {}; foca(); }
+  function voltar() { if (!$('inicio').hidden) return sair(); if (!folhaP.hidden && !perguntando) return fecharPontos(); if (emPausa) return sair(); if (rodando) abrirMenu(); else sair(); }
+  // espera o jogo terminar de se guardar, no maximo 1,5 s
+  var saindo = false;
+  function sair() { if (saindo) return; var g = null; try { g = moldura && moldura.contentWindow.__guardando; } catch (e) {} if (!g) return irEmbora(); saindo = true; var fim = function () { if (saindo) { saindo = false; irEmbora(); } }; g.then(fim, fim); setTimeout(fim, 1500); }
+  function irEmbora() { soltarTudo(); rodando = false; if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); if (DENTRO) manda({ domtvJogo: 'sair' }); else if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) history.back(); else location.href = '../'; }
   function tamanho(d) { gosto.t = Math.max(.7, Math.min(1.5, Math.round((gosto.t + d) * 10) / 10)); guarda(); $('mTamT').textContent = 'Tamanho ' + Math.round(gosto.t * 100) + '%'; arrumar(); arrumar(); pintar(); }
   function telaCheia() { var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) return; try { var r = f.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { if (screen.orientation && screen.orientation.lock && jogo.gira) screen.orientation.lock(jogo.gira === 'deitado' ? 'landscape' : 'portrait').catch(function () {}); }).catch(function () {}); } catch (e) {} }
   var podeCheia = function () { return !NO_APP && !NA_TV && (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !/iPhone|iPod/.test(navigator.userAgent); };
 
   // ---------- abre o jogo
   var tDemora, trava = null;
-  function carregar() {
+  function carregar(novo) {
     $('girando').hidden = false; $('gTexto').textContent = 'Abrindo ' + jogo.nome + '…' + (jogo.peso > 4 ? '\nNa primeira vez demora um pouco.' : ''); $('gDeNovo').hidden = true; usaSeta = false; $('seta').hidden = true;
     if (moldura) moldura.remove(); moldura = document.createElement('iframe'); moldura.id = 'jogo'; moldura.title = jogo.nome; moldura.setAttribute('allow', 'autoplay; fullscreen; gamepad; accelerometer; gyroscope; screen-wake-lock'); moldura.addEventListener('load', function () { clearTimeout(tDemora); setTimeout(function () { $('girando').hidden = true; foca(); }, 250); });
-    moldura.src = jogo.url || jogo.id + '/index.html'; $('palco').insertBefore(moldura, $('palco').firstChild); clearTimeout(tDemora); tDemora = setTimeout(function () { $('gTexto').textContent = 'Está demorando. Confira a internet.'; $('gDeNovo').hidden = false; }, 20000);
+    moldura.src = jogo.url ? jogo.url + (novo === true ? '&novo=1' : '') : jogo.id + '/index.html'; $('palco').insertBefore(moldura, $('palco').firstChild); clearTimeout(tDemora); tDemora = setTimeout(function () { $('gTexto').textContent = 'Está demorando. Confira a internet.'; $('gDeNovo').hidden = false; }, 20000);
   }
   function acordado() { try { if (navigator.wakeLock && rodando && !document.hidden) navigator.wakeLock.request('screen').then(function (w) { trava = w; }).catch(function () {}); } catch (e) {} }
   function jogar() { $('inicio').hidden = true; rodando = true; if (TOQUE && podeCheia()) telaCheia(); mostrarControle(querControle()); carregar(); acordado(); try { var r = JSON.parse(localStorage.getItem('domtv.jogos.rec') || '[]').filter(function (x) { return x !== id; }); r.unshift(id); localStorage.setItem('domtv.jogos.rec', JSON.stringify(r.slice(0, 20))); } catch (e) {} manda({ domtvJogo: 'jogando', id: id }); }
@@ -181,14 +200,14 @@
   function giraOuNao() { var emPe = innerHeight > innerWidth, t = ''; if (TOQUE && jogo) { if (jogo.gira === 'deitado' && emPe) t = 'Fica melhor com o celular deitado.'; if (jogo.gira === 'empe' && !emPe) t = 'Fica melhor com o celular em pé.'; } $('iGira').textContent = t; $('iGira').hidden = !t; }
 
   $('iJogar').onclick = jogar; $('iVoltar').onclick = sair; $('bVoltar').onclick = function () { abrirMenu(); }; $('bMenu').onclick = $('flutua').onclick = abrirMenu; $('bCtl').onclick = trocarControle; $('mSegue').onclick = fecharMenu;
-  $('mDeNovo').onclick = function () { fecharMenu(); soltarTudo(); carregar(); }; $('mCtl').onclick = function () { trocarControle(); fecharMenu(); }; $('mMenos').onclick = function () { tamanho(-.1); }; $('mMais').onclick = function () { tamanho(.1); }; $('mSair').onclick = sair; $('mCheia').onclick = function () { fecharMenu(); telaCheia(); }; $('gDeNovo').onclick = carregar;
+  $('mDeNovo').onclick = function () { fecharMenu(); soltarTudo(); carregar(true); }; $('mCtl').onclick = function () { trocarControle(); fecharMenu(); }; $('mMenos').onclick = function () { tamanho(-.1); }; $('mMais').onclick = function () { tamanho(.1); }; $('mSair').onclick = sair; $('pVoltar').onclick = fecharPontos; $('mCheia').onclick = function () { fecharMenu(); telaCheia(); }; $('gDeNovo').onclick = carregar;
   addEventListener('resize', function () { medir(); arrumar(); arrumar(); pintar(); giraOuNao(); }); addEventListener('orientationchange', function () { setTimeout(function () { medir(); arrumar(); arrumar(); pintar(); }, 350); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (rodando && !emPausa) abrirMenu(); } else acordado(); });
   addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== moldura) { remoto = zero(); aplicarSeguro(); } }, 0); }); function aplicarSeguro() { if (jogo) aplicar(); }
   addEventListener('message', function (e) {
     var d = e.data || {}; if (!d.domtvJogo) return;
     if (e.source === window.parent && DENTRO) { if (d.domtvJogo === 'voltar') voltar(); if (d.domtvJogo === 'bordas') { ['t', 'r', 'b', 'l'].forEach(function (k) { dadas[k] = Math.max(0, Math.min(120, +d[k] || 0)); }); medir(); arrumar(); arrumar(); pintar(); } if (d.domtvJogo === 'tecla' && d.n) { if (d.sim) remoto.b[d.n] = 1; else delete remoto.b[d.n]; if (aberta()) { if (d.sim) { if (d.n === 'up' || d.n === 'down') mover(d.n === 'up' ? -1 : 1); else if (d.n === 'a' && document.activeElement) document.activeElement.click(); } remoto = zero(); } else aplicar(); } }
-    else if (moldura && e.source === moldura.contentWindow) { if (d.domtvJogo === 'sistema') { ctl = d.ctl || null; $('bNome').textContent = $('mNome').textContent = d.nome || jogo.nome; montarControle(); mostrarControle(querControle()); arrumar(); } if (d.domtvJogo === 'menu') abrirMenu(); }
+    else if (moldura && e.source === moldura.contentWindow) { if (d.domtvJogo === 'sistema') { ctl = d.ctl || null; $('bNome').textContent = $('mNome').textContent = d.nome || jogo.nome; montarControle(); mostrarControle(querControle()); arrumar(); } if (d.domtvJogo === 'menu') abrirMenu(); if (d.domtvJogo === 'pergunta') perguntar(); }
   });
   window.__tocador = { estado: function () { return { jogo: jogo && jogo.id, rodando: rodando, pausa: emPausa, pad: temPad, controle: !B.classList.contains('sem-ctl'), tela: tela, seta: usaSeta, pecas: pecas.map(function (p) { return { n: p.nome || p.lado, t: p.tipo, x: p.px, y: p.py }; }) }; }, ponte: ponte };
 
