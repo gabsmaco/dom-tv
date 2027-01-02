@@ -79,10 +79,10 @@ button{background:#fff;color:#0B0D12;font-weight:800;margin-top:12px}
     e.preventDefault(); var k = achar($("link").value) || (!$("link").value.trim() && (achar(location.hash) || lembrada()));
     k ? abrir(k) : pedir("Falta a parte do link depois de #k=.");
   });
-  // Link completo aberto na mesma aba em que a pagina ja estava: so muda o final do endereco.
-  addEventListener("hashchange", function () { var n = achar(location.hash); if (n && !$("trancado").hidden) abrir(n); });
   addEventListener("offline", function () { if (!$("trancado").hidden) $("erro").textContent = "Sem internet. Confira o Wi-Fi ou os dados do celular."; });
   addEventListener("online", function () { if ($("trancado").hidden) return; $("erro").textContent = ""; if (espera && !$("link").value.trim()) abrir(espera); });
+  // Link completo aberto na mesma aba em que a pagina ja estava: so muda o final do endereco.
+  addEventListener("hashchange", function () { var n = achar(location.hash); if (n && !$("trancado").hidden) abrir(n); });
   var k = achar(location.hash) || lembrada();
   k ? abrir(k) : pedir("");
 })();

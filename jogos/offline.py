@@ -14,7 +14,7 @@ def arquivos(j):
     if j.get("rom"): l = RETRO + ["retro/roms/" + j["rom"]]
     else: l = [p.relative_to(AQUI).as_posix() for p in sorted((AQUI / j["id"]).rglob("*")) if p.is_file()]
     texto = "".join(p.read_text("utf8", "ignore") for p in (AQUI / j["id"]).glob("*.html")) if not j.get("rom") else ""
-    l += [n for n in ("ajuste-labz.css", "ajuste-labz.js") if n in texto]
+    l += [n for n in sorted(set(re.findall(r'["\']\.\./([\w.-]+\.(?:js|css))', texto))) if n not in COMUM and (AQUI / n).is_file()]      # arquivos que varios jogos dividem
     if j.get("capa") != 0: l.append("capas/%s.jpg" % j["id"])
     return [n for n in l if not FORA.search(n) and not NAO_USA.search(n)]
 
