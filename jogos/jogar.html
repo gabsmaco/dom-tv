@@ -68,6 +68,12 @@ body.tv .ponto{font-size:1.3rem}body.tv .ponto i{width:132px;height:98px}body.tv
 body.tv #aLista li{font-size:1.2rem;min-height:64px}@media (orientation:landscape){#ajuda .cx{width:min(100%,760px)}#aLista{grid-template-columns:1fr 1fr}#ajuda .linha{justify-content:center}}
 #btLista{display:contents}.btn.troca{justify-content:space-between;text-align:left}.btn.troca span{min-width:0;overflow-wrap:anywhere}.btn.troca b{flex:none;color:#FFE08A}
 .folha .cx{margin:auto}
+/* ---- arrumar os botoes da tela ---- */
+body.canhoto #zEsq{left:auto;right:0}body.canhoto #zDir{right:auto;left:0}
+#arruma{position:fixed;inset:0;z-index:9;touch-action:none}#aPainel{position:absolute;left:50%;top:calc(var(--st) + 8px);transform:translateX(-50%);width:min(430px,calc(100% - 24px));display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:20px;background:rgba(18,21,32,.95);border:1px solid rgba(255,255,255,.18);text-align:center;transition:opacity .15s}
+#aTexto{grid-column:1/-1;margin:0;color:#D3D8EA;font-size:.95rem;text-wrap:balance}#aPainel .valor,#aPronto{grid-column:1/-1}#aPainel .btn{padding:6px 10px}#aPainel .btn:disabled{opacity:.4;cursor:default}#arruma.levando #aPainel{opacity:.15}#arruma.so-botoes #aPainel{display:none}#arruma.baixo #aPainel{top:auto;bottom:calc(var(--sb) + 8px)}
+body.deitado #aPainel .valor{grid-column:auto;font-size:.9rem}body.deitado #aPainel .valor .btn{width:46px}body.deitado #aPainel{width:min(460px,calc(100% - 24px));grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px}body.deitado #aPainel .valor{gap:4px}body.deitado #aPainel .valor .btn{padding:0}body.deitado #aPainel .valor{grid-column:span 3}body.deitado #aPainel>.btn{grid-column:span 2;min-height:46px;font-size:.9rem}
+body.arrumando .bt,body.arrumando .base,body.arrumando .cruz{outline:2px dashed #FFD60A;outline-offset:2px}body.arrumando .cruz{border-radius:20px}body.arrumando .pego{outline-style:solid;outline-width:3px}
 @media (prefers-reduced-motion:reduce){#girando i{animation-duration:3s}}
 </style>
 </head>
@@ -82,11 +88,14 @@ body.tv #aLista li{font-size:1.2rem;min-height:64px}@media (orientation:landscap
 <section class="folha" id="ajuda" role="dialog" aria-modal="true" aria-labelledby="aNome" aria-describedby="aLista" hidden><div class="cx"><h1 id="aNome">O que cada botão faz</h1><ul id="aLista"></ul><div id="aBts"><button class="btn claro" id="aJogar">Entendi, jogar</button><button class="btn" id="aVoltar">Voltar</button></div></div></section>
 <section class="folha" id="menu" role="dialog" aria-modal="true" aria-labelledby="mNome" hidden><div class="cx"><h1 id="mNome"></h1><p class="fraco" id="mComo"></p>
   <button class="btn claro" id="mSegue">Continuar</button><button class="btn" id="mDeNovo">Recomeçar</button>
-  <div id="mExtras" hidden></div><button class="btn" id="mCtl"></button><div class="linha valor" id="mTam"><button class="btn" id="mMenos" aria-label="Controles menores">−</button><span id="mTamT">Tamanho 100%</span><button class="btn" id="mMais" aria-label="Controles maiores">+</button></div>
+  <div id="mExtras" hidden></div><button class="btn" id="mCtl"></button><button class="btn" id="mArruma" hidden>Arrumar os botões da tela</button>
   <button class="btn" id="mBotoes" hidden>Trocar botões do controle</button><button class="btn" id="mVibra" hidden></button>
   <button class="btn" id="mCheia" hidden>Tela cheia</button><button class="btn sair" id="mSair">Sair do jogo</button></div></section>
 <section class="folha" id="botoes" role="dialog" aria-modal="true" aria-labelledby="btNome" hidden><div class="cx"><h1 id="btNome">Botões do controle</h1><p class="fraco" id="btTexto" role="status"></p>
   <div id="btLista"></div><button class="btn" id="btPadrao" hidden>Voltar ao padrão</button><button class="btn claro" id="btVolta">Pronto</button></div></section>
+<section id="arruma" role="dialog" aria-modal="true" aria-label="Arrumar os botões da tela" aria-describedby="aTexto" hidden><div id="aPainel"><p id="aTexto"></p>
+  <div class="linha valor" id="mTam"><button class="btn" id="mMenos" aria-label="Botões menores">−</button><span id="mTamT" role="status"></span><button class="btn" id="mMais" aria-label="Botões maiores">+</button></div><div class="linha valor" id="mTra"><button class="btn" id="mTraMenos" aria-label="Menos transparente">−</button><span id="mTraT" role="status"></span><button class="btn" id="mTraMais" aria-label="Mais transparente">+</button></div>
+  <button class="btn" id="mCanhoto"></button><button class="btn" id="mPadrao">Lugar padrão</button><button class="btn claro" id="aPronto">Pronto</button></div></section>
 <div id="aviso" role="status"></div>
 <script src="inicio.js"></script>
 <script src="jogar.js"></script>

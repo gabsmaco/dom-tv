@@ -59,26 +59,38 @@
   }
   function arrumar() {
     document.documentElement.style.setProperty('--t', gosto.t); document.documentElement.style.setProperty('--op', gosto.op);
-    var deitado = innerWidth > innerHeight; B.classList.toggle('deitado', deitado); B.classList.toggle('empe', !deitado);
+    var deitado = innerWidth > innerHeight; B.classList.toggle('deitado', deitado); B.classList.toggle('empe', !deitado); B.classList.toggle('canhoto', !!gosto.canhoto);
     if (!ctl || B.classList.contains('sem-ctl')) return;
     var C = $('ctl'), r = C.getBoundingClientRect(), t = gosto.t, W = r.width, H = r.height, cs = getComputedStyle(document.documentElement), px = function (v) { return parseFloat(cs.getPropertyValue(v)) || 0; }; R = 52 * t;
     var sl = medidas.l, sr = medidas.r, sb = medidas.b, poe = function (el, x, y) { el.style.left = x + 'px'; el.style.top = y + 'px'; };
     var meioY = deitado ? H - sb - (Object.keys(ctl.bot || {}).length > 3 ? 106 : 92) * t : (H - sb) * .56, cxE = sl + (deitado ? 96 : Math.min(96, W * .25)) * t + (deitado ? 6 : 4), cxD = W - sr - (deitado ? 100 : Math.min(100, W * .26)) * t - (deitado ? 6 : 4);
+    var troca = gosto.canhoto ? cxE : 0, vira = gosto.canhoto ? -1 : 1, meus = lugares();   // canhoto: os lados trocam, mas a ordem das letras continua a mesma
+    if (troca) { cxE = cxD; cxD = troca; }
+    // lugar escolhido pela pessoa (centro da peca, em fracao da area), sempre dentro da tela
+    var escolhido = function (k, mw, mh) { var m = meus[k]; if (!Array.isArray(m) || !isFinite(m[0]) || !isFinite(m[1])) return null; return { x: Math.max(sl + mw, Math.min(W - sr - mw, m[0] * W)), y: Math.max(mh, Math.min(H - sb - mh, m[1] * H)) }; };
     pecas.forEach(function (p) {
-      if (p.zona) { var z = p.zona.getBoundingClientRect(); p.cx = (p.lado === 'l' ? cxE : cxD) - (z.left - r.left); p.cy = meioY - (z.top - r.top); poe(p.el, p.cx, p.cy); }
+      if (p.zona) {
+        var m = escolhido(chavePeca(p), p.el.offsetWidth / 2, p.el.offsetHeight / 2), e = p.zona.style, raio = 115 * t; e.cssText = m ? 'left:' + (m.x - raio) + 'px;top:' + (m.y - raio) + 'px;right:auto;bottom:auto;width:' + raio * 2 + 'px;height:' + raio * 2 + 'px' : '';
+        var z = p.zona.getBoundingClientRect(); p.cx = (m ? m.x : p.lado === 'l' ? cxE : cxD) - (z.left - r.left); p.cy = (m ? m.y : meioY) - (z.top - r.top); poe(p.el, p.cx, p.cy);
+      }
       else {
         var qts = Object.keys(ctl.bot || {}), n = p.nome, x = cxD, y = meioY, d = 52 * t;
         if (p.meio) { var k = Object.keys(ctl.meio), i = k.indexOf(n), larg = 92 * t; x = W / 2 + (i - (k.length - 1) / 2) * larg - p.el.offsetWidth / 2; y = deitado ? H - sb - 42 * t : H - sb - 44 * t; }
         else if (n === 'l' || n === 'r') { x = n === 'l' ? sl + 10 : W - sr - 10 - p.el.offsetWidth; y = deitado ? Math.max(H * .3, H - sb - 250 * t) : 8; if (deitado) y = Math.min(y, meioY - 150 * t); }
         else if (qts.length === 1) { x = cxD; }
-        else if (qts.length === 2) { x += n === qts[0] ? 30 * t : -44 * t; y += n === qts[0] ? -26 * t : 30 * t; }
-        else if (qts.length === 3) { var j = qts.indexOf(n); x += (j - 1) * 74 * t - 8 * t; y += (1 - j) * 16 * t; }
+        else if (qts.length === 2) { var dd = n === qts[0] ? 1 : -1; x += (dd * 37 - 7 * vira) * t; y += (dd * vira > 0 ? -26 : 30) * t; }
+        else if (qts.length === 3) { var j = qts.indexOf(n); x += (j - 1) * 74 * t - 8 * t * vira; y += (1 - j) * 16 * t * vira; }
         else { x += n === 'b' ? d : n === 'x' ? -d : 0; y += n === 'a' ? d : n === 'y' ? -d : 0; }
+        var lw = p.el.offsetWidth / 2, lh = p.el.offsetHeight / 2, meu = escolhido(n, lw, lh), canto = p.meio || p.el.classList.contains('pil'); if (meu) { x = meu.x - (canto ? lw : 0); y = meu.y - (canto ? lh : 0); }
         poe(p.el, x, y); var b = p.el.getBoundingClientRect(); p.px = b.left + b.width / 2; p.py = b.top + b.height / 2; p.rx = b.width / 2 + 13 * t; p.ry = b.height / 2 + 13 * t;
         if (!p.alvo) { p.alvo = cria(C, 'alvo'); } p.alvo.style.cssText = 'left:' + (p.px - r.left - p.rx) + 'px;top:' + (p.py - r.top - p.ry) + 'px;width:' + p.rx * 2 + 'px;height:' + p.ry * 2 + 'px';
       }
     });
   }
+  // cada desenho de controle guarda os seus lugares, separados por em pe, deitado e canhoto: jogos com os mesmos botoes dividem o arranjo
+  function chavePeca(p) { return p.nome || (p.lado === 'l' ? 'esq' : 'dir'); }
+  function chaveLugar() { var k = function (o) { return Object.keys(o || {}).join(','); }; return [innerWidth > innerHeight ? 'deitado' : 'empe', gosto.canhoto ? 'canhoto' : 'destro', ctl.esq || '', ctl.dir || '', k(ctl.bot), k(ctl.topo), k(ctl.meio)].join('|'); }
+  function lugares() { var l = gosto.lugar && ctl && gosto.lugar[chaveLugar()]; return l && typeof l === 'object' ? l : {}; }
   // as bordas seguras do aparelho (entalhe e barra de baixo), medidas de verdade
   var dadas = { t: 0, l: 0, r: 0, b: 0 }, medidas = { l: 0, r: 0, b: 0 }; function medir() { var d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; B.appendChild(d); var c = getComputedStyle(d); medidas = { l: Math.max(dadas.l, parseFloat(c.paddingLeft) || 0), r: Math.max(dadas.r, parseFloat(c.paddingRight) || 0), b: Math.max(dadas.b, parseFloat(c.paddingBottom) || 0) }; B.removeChild(d); ['t', 'r', 'b', 'l'].forEach(function (k) { if (dadas[k]) document.documentElement.style.setProperty('--s' + k, dadas[k] + 'px'); else document.documentElement.style.removeProperty('--s' + k); }); }
   function pintar() {
@@ -111,9 +123,39 @@
   C.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false }); C.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (t) { addEventListener(t, function () { if (rodando && !emPausa) { var p = ponte(); if (p) p.acordar(); } }, { capture: true, passive: true }); });   // no iPhone o som so liga dentro de um toque
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-  function mostrarControle(sim) { var on = !!(ctl && sim); B.classList.toggle('sem-ctl', !on); if (!on) { tela = zero(); aplicar(); } arrumar(); pintar(); $('bCtl').hidden = !ctl; $('mCtl').hidden = !ctl; $('mTam').hidden = !on; $('mCtl').textContent = on ? 'Esconder os controles da tela' : 'Mostrar os controles na tela'; }
+  function mostrarControle(sim) { var on = !!(ctl && sim); B.classList.toggle('sem-ctl', !on); if (!on) { tela = zero(); aplicar(); } arrumar(); pintar(); $('bCtl').hidden = !ctl; $('mCtl').hidden = !ctl; $('mArruma').hidden = !on; if (!on && !$('arruma').hidden) fecharArruma(); $('mCtl').textContent = on ? 'Esconder os controles da tela' : 'Mostrar os controles na tela'; }
   var querControle = function () { var g = gosto.esconde[id]; return ctl && (g === undefined ? TOQUE && !temPad && !ctl.opcional : !g); };
   function trocarControle() { var on = B.classList.contains('sem-ctl'); gosto.esconde[id] = !on; guarda(); mostrarControle(on); }
+
+  // ---------- arrumar os botoes da tela: tamanho, transparencia, canhoto e arrastar
+  var arrasto = null;
+  function abrirArruma() { $('menu').hidden = true; $('arruma').hidden = false; $('arruma').classList.remove('so-botoes'); B.classList.add('arrumando'); pintarArruma(); arrumar(); arrumar(); pintar(); desviar(); $('aPronto').focus({ preventScroll: true }); if (!temPad) $('aPronto').blur(); }
+  function fecharArruma() { largar(); $('arruma').hidden = true; B.classList.remove('arrumando'); $('menu').hidden = false; var b = $('mArruma').hidden ? $('mSegue') : $('mArruma'); b.focus({ preventScroll: true }); if (!temPad) b.blur(); }
+  function transparencia() { return Math.round((1 - gosto.op) * 10) * 10; }
+  function pintarArruma() {
+    $('mTamT').textContent = 'Tamanho ' + Math.round(gosto.t * 100) + '%'; $('mTraT').textContent = 'Transparência ' + transparencia() + '%'; $('mCanhoto').textContent = 'Canhoto: ' + (gosto.canhoto ? 'sim' : 'não'); $('mCanhoto').setAttribute('aria-pressed', !!gosto.canhoto);
+    $('mPadrao').disabled = !Object.keys(lugares()).length; $('aTexto').textContent = 'Arraste os botões. Toque num lugar vazio para esconder estas opções.' + (innerWidth > innerHeight ? '' : ' A transparência aparece com o celular deitado.');
+  }
+  function mudou() { guarda(); arrumar(); arrumar(); pintar(); pintarArruma(); desviar(); }
+  function transparente(d) { gosto.op = (100 - Math.max(0, Math.min(80, transparencia() + d))) / 100; mudou(); }
+  // o painel fica em cima ou embaixo, onde cobrir menos botoes
+  function desviar() {
+    var A = $('arruma'), conta = function () { var q = $('aPainel').getBoundingClientRect(), s = 0; pecas.forEach(function (p) { var b = p.el.getBoundingClientRect(); s += Math.max(0, Math.min(q.right, b.right) - Math.max(q.left, b.left)) * Math.max(0, Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top)); }); return s; };
+    A.classList.remove('baixo'); if (!B.classList.contains('deitado')) return; var cima = conta(); if (!cima) return; A.classList.add('baixo'); if (conta() >= cima) A.classList.remove('baixo');
+  }
+  function pecaPerto(x, y) { var m = botaoEm(x, y); if (m) return m; return pecas.find(function (p) { if (!p.zona) return false; var b = p.el.getBoundingClientRect(); return Math.hypot(x - b.left - b.width / 2, y - b.top - b.height / 2) < b.width / 2 + 10; }); }
+  function pegar(ev) {
+    if (arrasto || ev.target.closest('#aPainel')) return; var p = pecaPerto(ev.clientX, ev.clientY), A = $('arruma'); if (!p) { if (A.classList.toggle('so-botoes')) avisar('Toque num lugar vazio para voltar às opções.'); return; } ev.preventDefault(); var b = p.el.getBoundingClientRect();
+    arrasto = { p: p, dedo: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: b.left + b.width / 2 - ev.clientX, dy: b.top + b.height / 2 - ev.clientY, andou: false }; p.el.classList.add('pego'); try { $('arruma').setPointerCapture(ev.pointerId); } catch (e) {}
+  }
+  function arrastar(ev) {
+    var a = arrasto; if (!a || a.dedo !== ev.pointerId) return; ev.preventDefault(); if (!a.andou && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) < 6) return; a.andou = true; $('arruma').classList.add('levando');
+    var r = $('ctl').getBoundingClientRect(), k = chaveLugar(), x = ev.clientX + a.dx, y = ev.clientY + a.dy, f = $('flutua').getBoundingClientRect(), mw = a.p.el.offsetWidth / 2 + 4, mh = a.p.el.offsetHeight / 2 + 4;
+    if (f.width && x + mw > f.left && x - mw < f.right && y - mh < f.bottom) y = f.bottom + mh;   // nao deixa cobrir o botao de pausa
+    if (!gosto.lugar || typeof gosto.lugar !== 'object') gosto.lugar = {}; if (!gosto.lugar[k]) gosto.lugar[k] = {}; var lim = function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 1e4) / 1e4; };
+    gosto.lugar[k][chavePeca(a.p)] = [lim((x - r.left) / r.width), lim((y - r.top) / r.height)]; arrumar(); pintar();
+  }
+  function largar(ev) { var a = arrasto; if (!a || (ev && ev.pointerId !== a.dedo)) return; arrasto = null; a.p.el.classList.remove('pego'); $('arruma').classList.remove('levando'); if (a.andou) mudou(); }
 
   // ---------- seta: joga os jogos de toque com controle ou com o controle da TV
   var usaSeta = false, seta = { x: 0, y: 0, v: 0, ap: false }, tUltimo = 0;
@@ -218,7 +260,7 @@
 
   // ---------- telas: inicio e pausa
   var folhaP = document.createElement('section'); folhaP.className = 'folha'; folhaP.id = 'pontos'; folhaP.hidden = true; folhaP.setAttribute('role', 'dialog'); folhaP.setAttribute('aria-modal', 'true'); folhaP.setAttribute('aria-labelledby', 'pNome'); folhaP.innerHTML = '<div class="cx"><h1 id="pNome"></h1><p id="pTexto"></p><div id="pLista"></div><button class="btn" id="pVoltar">Voltar</button></div>'; B.insertBefore(folhaP, $('aviso'));
-  var aberta = function () { return !$('ajuda').hidden ? $('ajuda') : !$('inicio').hidden ? $('inicio') : !folhaP.hidden ? folhaP : !$('botoes').hidden ? $('botoes') : !$('menu').hidden ? $('menu') : null; };
+  var aberta = function () { return !$('arruma').hidden ? $('arruma') : !$('ajuda').hidden ? $('ajuda') : !$('inicio').hidden ? $('inicio') : !folhaP.hidden ? folhaP : !$('botoes').hidden ? $('botoes') : !$('menu').hidden ? $('menu') : null; };
   function mover(d) { var l = Array.from(aberta().querySelectorAll('button')).filter(function (b) { return b.offsetParent !== null || b.offsetWidth; }), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus(); }
   function fazer(f) { fecharMenu(); Promise.resolve().then(f).then(function (r) { if (r) avisar(r); }).catch(function () { avisar('Não deu certo. Tente de novo.'); }); }
   // lista com foto e data, mandada pelo jogo: {titulo, texto, itens: [{nome, sub, foto, vazio, confirma, f}]}
@@ -239,14 +281,14 @@
     var c = $('mExtras'), l = []; c.textContent = ''; try { l = moldura.contentWindow.__extras ? moldura.contentWindow.__extras() : []; } catch (e) {}
     l.forEach(function (x) { var b = document.createElement('button'); b.className = 'btn'; b.textContent = x.nome; b.onclick = function () { if (!x.tela) return fazer(x.f); x.tela().then(function (t) { if (!$('menu').hidden) abrirPontos(t); }).catch(function () { avisar('Não deu certo. Tente de novo.'); }); }; c.appendChild(b); }); c.hidden = !l.length;
   }
-  function abrirMenu() { if (!rodando || emPausa) return; soltarTudo(); try { if (moldura.contentWindow.__aoPausar) moldura.contentWindow.__aoPausar(); } catch (e) {} extras(); fisico = zero(); emPausa = true; var p = ponte(); if (p) p.pausar(true); $('mTamT').textContent = 'Tamanho ' + Math.round(gosto.t * 100) + '%'; $('menu').hidden = false; botoesDoMenu(); $('mSegue').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('mSegue').blur(); }
+  function abrirMenu() { if (!rodando || emPausa) return; soltarTudo(); try { if (moldura.contentWindow.__aoPausar) moldura.contentWindow.__aoPausar(); } catch (e) {} extras(); fisico = zero(); emPausa = true; var p = ponte(); if (p) p.pausar(true); $('menu').hidden = false; botoesDoMenu(); $('mSegue').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('mSegue').blur(); }
   function fecharMenu() { $('menu').hidden = folhaP.hidden = true; perguntando = false; emPausa = false; var p = ponte(); if (p) { p.pausar(false); p.acordar(); } antes = {}; foca(); }
-  function voltar() { if (!$('ajuda').hidden) return fecharAjuda(); if (!$('botoes').hidden) { if (captando) { captando = null; listarBotoes(); mover(1); } else fecharBotoes(); return; } if (!$('inicio').hidden) return sair(); if (!folhaP.hidden && !perguntando) return fecharPontos(); if (emPausa) return sair(); if (rodando) abrirMenu(); else sair(); }
+  function voltar() { if (!$('arruma').hidden) return fecharArruma(); if (!$('ajuda').hidden) return fecharAjuda(); if (!$('botoes').hidden) { if (captando) { captando = null; listarBotoes(); mover(1); } else fecharBotoes(); return; } if (!$('inicio').hidden) return sair(); if (!folhaP.hidden && !perguntando) return fecharPontos(); if (emPausa) return sair(); if (rodando) abrirMenu(); else sair(); }
   // espera o jogo terminar de se guardar, no maximo 1,5 s
   var saindo = false;
   function sair() { if (saindo) return; var g = null; try { g = moldura && moldura.contentWindow.__guardando; } catch (e) {} if (!g) return irEmbora(); saindo = true; var fim = function () { if (saindo) { saindo = false; irEmbora(); } }; g.then(fim, fim); setTimeout(fim, 1500); }
   function irEmbora() { soltarTudo(); rodando = false; if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); if (DENTRO) manda({ domtvJogo: 'sair' }); else if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) history.back(); else location.href = '../'; }
-  function tamanho(d) { gosto.t = Math.max(.7, Math.min(1.5, Math.round((gosto.t + d) * 10) / 10)); guarda(); $('mTamT').textContent = 'Tamanho ' + Math.round(gosto.t * 100) + '%'; arrumar(); arrumar(); pintar(); }
+  function tamanho(d) { gosto.t = Math.max(.7, Math.min(1.5, Math.round((gosto.t + d) * 10) / 10)); mudou(); }
   function telaCheia() { var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) return; try { var r = f.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { if (screen.orientation && screen.orientation.lock && jogo.gira) screen.orientation.lock(jogo.gira === 'deitado' ? 'landscape' : 'portrait').catch(function () {}); }).catch(function () {}); } catch (e) {} }
   var podeCheia = function () { return !NO_APP && !NA_TV && (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !/iPhone|iPod/.test(navigator.userAgent); };
 
@@ -290,10 +332,14 @@
   function giraOuNao() { var emPe = innerHeight > innerWidth, t = ''; if (TOQUE && jogo) { if (jogo.gira === 'deitado' && emPe) t = 'Fica melhor com o celular deitado.'; if (jogo.gira === 'empe' && !emPe) t = 'Fica melhor com o celular em pé.'; } $('iGira').textContent = t; $('iGira').hidden = !t; }
 
   $('mBotoes').onclick = abrirBotoes; $('btVolta').onclick = fecharBotoes; $('btPadrao').onclick = function () { if (gosto.botoes) delete gosto.botoes[chaveBt]; guarda(); captando = null; listarBotoes(); mover(1); };
+  $('mArruma').onclick = abrirArruma; $('aPronto').onclick = fecharArruma; $('mTraMenos').onclick = function () { transparente(-10); }; $('mTraMais').onclick = function () { transparente(10); };
+  $('mCanhoto').onclick = function () { gosto.canhoto = !gosto.canhoto; mudou(); }; $('mPadrao').onclick = function () { if (gosto.lugar) delete gosto.lugar[chaveLugar()]; mudou(); };
+  $('arruma').addEventListener('pointerdown', pegar); $('arruma').addEventListener('pointermove', arrastar); $('arruma').addEventListener('pointerup', largar); $('arruma').addEventListener('pointercancel', largar); $('arruma').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function virou() { if ($('arruma').hidden) return; largar(); pintarArruma(); desviar(); }
   $('mVibra').onclick = function () { gosto.vibra = gosto.vibra === false; guarda(); botoesDoMenu(); };
   $('iJogar').onclick = comecar; $('aJogar').onclick = jogar; $('aVoltar').onclick = fecharAjuda; $('iAjuda').onclick = function () { var a = ajudaDeAgora(); if (a) verAjuda(a); }; $('iVoltar').onclick = sair; $('bVoltar').onclick = function () { abrirMenu(); }; $('bMenu').onclick = $('flutua').onclick = abrirMenu; $('bCtl').onclick = trocarControle; $('mSegue').onclick = fecharMenu;
   $('mDeNovo').onclick = function () { fecharMenu(); soltarTudo(); carregar(true); }; $('mCtl').onclick = function () { trocarControle(); fecharMenu(); }; $('mMenos').onclick = function () { tamanho(-.1); }; $('mMais').onclick = function () { tamanho(.1); }; $('mSair').onclick = sair; $('pVoltar').onclick = fecharPontos; $('mCheia').onclick = function () { fecharMenu(); telaCheia(); }; $('gDeNovo').onclick = carregar;
-  addEventListener('resize', function () { medir(); arrumar(); arrumar(); pintar(); giraOuNao(); }); addEventListener('orientationchange', function () { setTimeout(function () { medir(); arrumar(); arrumar(); pintar(); }, 350); });
+  addEventListener('resize', function () { medir(); arrumar(); arrumar(); pintar(); giraOuNao(); virou(); }); addEventListener('orientationchange', function () { setTimeout(function () { medir(); arrumar(); arrumar(); pintar(); virou(); }, 350); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (rodando && !emPausa) abrirMenu(); } else acordado(); });
   addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== moldura) { remoto = zero(); aplicarSeguro(); } }, 0); }); function aplicarSeguro() { if (jogo) aplicar(); }
   addEventListener('message', function (e) {
