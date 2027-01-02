@@ -1,39 +1,56 @@
-/* Jogos do PC: guarda o endereco do PC e os jogos, mede a resposta da rede e abre o jogo
-   no Moonlight Web que roda no PC do dono. Nada daqui vai para servidor nenhum: fica no aparelho. */
+/* Jogos do PC: mostra os jogos que o dono guardou, testa se o PC responde e abre o jogo no
+   Moonlight-Web que roda no PC dele. Nada daqui vai para servidor nenhum: fica no aparelho.
+   O endereco e a lista sao os mesmos da aba Jogos do Dom TV (domtv_pc e domtv_pc_jogos). */
 (function () {
   'use strict';
-  var $ = function (i) { return document.getElementById(i); }, GUARDA = 'domtv.pc';
-  var QUAL = { leve: { bitrate: 5000, w: 1280, h: 720 }, media: { bitrate: 10000, w: 1920, h: 1080 }, alta: { bitrate: 25000, w: 1920, h: 1080 } };
-  var est = limpar(ler()), rede = { nivel: 'nada' }, editando = null, recebido = null, pedido = 0, medindo = null;
+  var $ = function (i) { return document.getElementById(i); };
+  var rede = { nivel: 'nada' }, editando = null, recebido = null, pedido = 0, medindo = null;
 
-  function ler() { try { return JSON.parse(localStorage.getItem(GUARDA)); } catch (e) { return null; } }
-  function gravar() { try { localStorage.setItem(GUARDA, JSON.stringify(est)); } catch (e) { avisar('Este navegador não deixou salvar. Saia da aba anônima.'); } }
+  function ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   var tAviso; function avisar(t) { $('aviso').textContent = t; $('aviso').classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(function () { $('aviso').classList.remove('on'); }, 3500); }
 
   // ---------- enderecos. So http(s), sem usuario e senha no meio.
   function url(t) { t = String(t || '').trim(); if (!t) return null; if (!/^[a-z][a-z\d+.-]*:\/\//i.test(t)) t = 'https://' + t; try { var u = new URL(t); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u : null; } catch (e) { return null; } }
-  function basePc(t) { var u = url(t); return u ? u.origin + u.pathname.replace(/(stream|index|admin)\.html$/, '').replace(/\/*$/, '/') : ''; }
-  function idsJogo(t) { var u = url(t); if (!u) return null; var h = u.searchParams.get('hostId'), a = u.searchParams.get('appId'); return /^\d{1,12}$/.test(h || '') && /^\d{1,12}$/.test(a || '') ? { h: h, a: a, base: basePc(t) } : null; }
+  function basePc(t) { var u = url(t); return u ? u.origin + u.pathname : ''; }
+  // o Moonlight-Web da a cada jogo um link que termina em #go= e 10 letras ou numeros
+  function linkJogo(t) { var u = url(t), m = u && /^#(?:.*&)?go=([A-Za-z0-9]{10})(?:&|$)/.exec(u.hash); return m ? { url: u.origin + u.pathname + '#go=' + m[1], go: m[1] } : null; }
+  // pela internet o endereco e de uma pagina de entrada, nao do PC: medir ali nao diz nada do PC
+  function entrada(base) { return /(^|\.)moonlightweb\.top$/.test(new URL(base).hostname); }
   function steamId(t) { var m = /(?:\/app\/|^\s*)(\d{1,9})(?:\/|\?|\s*$)/.exec(String(t || '')); return m ? m[1] : ''; }
 
   // o que vem do aparelho ou de um link passa todo por aqui antes de ser usado
   function limpar(x) {
-    x = x && typeof x === 'object' ? x : {};
-    var base = basePc(typeof x.base === 'string' ? x.base : ''), vistos = {};
-    var jogos = (Array.isArray(x.jogos) ? x.jogos : []).slice(0, 200).filter(function (j) { return j && typeof j.nome === 'string' && j.nome.trim() && /^\d{1,12}$/.test(j.h) && /^\d{1,12}$/.test(j.a) && !vistos[j.h + '-' + j.a] && (vistos[j.h + '-' + j.a] = 1); })
-      .map(function (j) { return { nome: j.nome.trim().slice(0, 60), h: String(j.h), a: String(j.a), steam: /^\d{1,9}$/.test(j.steam) ? String(j.steam) : '', visto: +j.visto || 0 }; });
-    return { base: base, jogos: base ? jogos : [], qual: x.qual === 'auto' || Object.prototype.hasOwnProperty.call(QUAL, x.qual) ? x.qual : 'auto', compat: x.compat === true };
+    x = x && typeof x === 'object' ? x : {}; var vistos = {}, cego = {};
+    var jogos = (Array.isArray(x.jogos) ? x.jogos : []).map(function (j) {
+      var l = j && typeof j.nome === 'string' && j.nome.trim() && typeof j.url === 'string' ? linkJogo(j.url) : null; if (!l || vistos[l.go]) return null; vistos[l.go] = 1;
+      return { nome: j.nome.trim().slice(0, 60), url: l.url, go: l.go, steam: /^\d{1,9}$/.test(j.steam) ? String(j.steam) : '', visto: +j.visto || 0 };
+    }).filter(Boolean).slice(0, 60);
+    (Array.isArray(x.cego) ? x.cego : []).slice(0, 20).forEach(function (b) { if (typeof b === 'string') cego[b] = 1; });
+    return { base: basePc(typeof x.base === 'string' ? x.base : '') || (jogos[0] ? basePc(jogos[0].url) : ''), jogos: jogos, cego: cego };
   }
+  function carregar() {
+    var mais = ler('domtv.pc') || {}, info = mais.jogos || {}, l = ler('domtv_pc_jogos');
+    return limpar({ base: ler('domtv_pc'), cego: mais.cego, jogos: (Array.isArray(l) ? l : []).map(function (j) { var k = j && linkJogo(j.url), m = (k && info[k.go]) || {}; return { nome: j && j.nome, url: j && j.url, steam: m.steam, visto: m.visto }; }) });
+  }
+  function gravar() {
+    var info = {}; est.jogos.forEach(function (j) { info[j.go] = { steam: j.steam, visto: j.visto }; });
+    try {
+      localStorage.setItem('domtv_pc', JSON.stringify(est.base)); localStorage.setItem('domtv_pc_jogos', JSON.stringify(est.jogos.map(function (j) { return { nome: j.nome, url: j.url }; })));
+      localStorage.setItem('domtv.pc', JSON.stringify({ jogos: info, cego: Object.keys(est.cego) }));
+    } catch (e) { avisar('Este navegador não deixou salvar. Saia da aba anônima.'); }
+  }
+  var est = carregar();
 
   // ---------- rede: tempo de ida e volta ate o PC. Mede resposta, nao velocidade.
   function bater(base, prazo) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, prazo), i = performance.now();
-    return fetch(base + 'manifest.json?t=' + Date.now() + Math.random(), { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: c.signal }).then(function () { return performance.now() - i; }).finally(function () { clearTimeout(t); });
+    return fetch(new URL('/manifest.webmanifest?t=' + Date.now() + Math.random(), base).href, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: c.signal }).then(function () { return performance.now() - i; }).finally(function () { clearTimeout(t); });
   }
-  function medir() {
-    if (medindo) return medindo;
-    var base = est.base; if (!base) { rede = { nivel: 'nada' }; sinal(); return Promise.resolve(rede); }
-    if (/^http:/.test(base)) { rede = { nivel: 'semteste' }; sinal(); return Promise.resolve(rede); }
+  function medir(alvo) {
+    var base = alvo || est.base;
+    if (medindo) return medindo.base === base ? medindo.feito : medindo.feito.then(function () { return medir(base); });
+    if (!base) { rede = { nivel: 'nada' }; sinal(); return Promise.resolve(rede); }
+    if (/^http:/.test(base) || entrada(base)) { rede = { nivel: 'semteste' }; sinal(); return Promise.resolve(rede); }
     rede = { nivel: 'medindo' }; sinal();
     var feito = (async function () {
       var r;
@@ -44,29 +61,25 @@
         r = { nivel: ms <= 40 && pulo <= 40 ? 'boa' : ms <= 90 && pulo <= 120 ? 'media' : 'ruim', ms: ms };
       } catch (e) { r = { nivel: 'fora' }; }
       medindo = null;
-      if (est.base !== base) return medir();   // trocou de PC no meio
+      if (r.nivel !== 'fora' && est.cego[base]) { delete est.cego[base]; gravar(); }
       rede = r; sinal(); return r;
     })();
-    medindo = feito; return feito;
+    medindo = { base: base, feito: feito }; return feito;
   }
   function sinal() {
     $('bSinal').dataset.nivel = rede.nivel;
-    $('tSinal').textContent = { nada: 'PC não configurado', medindo: 'Procurando o PC…', semteste: 'Rede de casa, sem teste', fora: 'PC não respondeu', boa: 'Conexão boa, ' + rede.ms + ' ms', media: 'Conexão média, ' + rede.ms + ' ms', ruim: 'Conexão ruim, ' + rede.ms + ' ms' }[rede.nivel];
+    $('tSinal').textContent = { nada: 'PC não configurado', medindo: 'Procurando o PC…', semteste: 'Conexão sem teste', fora: 'PC não respondeu', boa: 'Conexão boa, ' + rede.ms + ' ms', media: 'Conexão média, ' + rede.ms + ' ms', ruim: 'Conexão ruim, ' + rede.ms + ' ms' }[rede.nivel];
   }
 
   // ---------- abrir o jogo
-  function linkJogo(j) {
-    var n = est.qual !== 'auto' ? est.qual : { boa: 'alta', ruim: 'leve' }[rede.nivel] || 'media', q = QUAL[n], u = new URL(est.base + 'stream.html');
-    var p = { hostId: j.h, appId: j.a, bitrate: q.bitrate, fps: 60, videoSize: 'custom', 'videoSizeCustom.width': q.w, 'videoSizeCustom.height': q.h, language: 'pt-BR' }; if (est.compat) p.dataTransport = 'websocket';
-    Object.keys(p).forEach(function (k) { u.searchParams.set(k, p[k]); }); return u.href;
-  }
   function mostrar(texto, parado) { $('aTexto').textContent = texto; $('dAbrindo').classList.toggle('parado', !!parado); $('aTentar').hidden = $('aMesmo').hidden = !parado; if (parado) $('aTentar').focus(); }
-  function ir(j) { j.visto = Date.now(); gravar(); mostrar('Abrindo no seu PC…'); location.href = linkJogo(j); }
+  function ir(j) { j.visto = Date.now(); gravar(); mostrar('Abrindo no seu PC…'); location.href = j.url; }
   async function jogar(j) {
-    var meu = ++pedido; $('aNome').textContent = j.nome; mostrar('Procurando o PC…'); if (!$('dAbrindo').open) $('dAbrindo').showModal();
-    $('aTentar').onclick = function () { jogar(j); }; $('aMesmo').onclick = function () { ir(j); };
-    var r = await medir(); if (meu !== pedido) return;
-    if (r.nivel === 'fora') return mostrar(navigator.onLine === false ? 'Este aparelho está sem internet.' : 'O PC não respondeu. Veja se ele está ligado, com o Moonlight Web aberto, e se o Tailscale está conectado aqui e no PC. Se o navegador pediu acesso à rede local, permita.', true);
+    var meu = ++pedido, base = basePc(j.url); $('aNome').textContent = j.nome; mostrar('Procurando o PC…'); if (!$('dAbrindo').open) $('dAbrindo').showModal();
+    $('aTentar').onclick = function () { jogar(j); }; $('aMesmo').onclick = function () { if (rede.nivel === 'fora') est.cego[base] = 1; ir(j); };
+    var r = await medir(base); if (meu !== pedido) return;
+    // ha navegador que recusa o teste por causa do certificado do PC, mesmo com o jogo abrindo: quem ja passou por cima nao para aqui de novo
+    if (r.nivel === 'fora' && !est.cego[base]) return mostrar(navigator.onLine === false ? 'Este aparelho está sem internet.' : 'Não consegui falar com o PC. Veja se ele está ligado e se este aparelho está no mesmo Wi-Fi. Se é a primeira vez aqui, toque em Abrir mesmo assim, aceite o aviso do certificado e digite o PIN.', true);
     if (r.nivel === 'ruim') return mostrar('A conexão está lenta ou instável (' + r.ms + ' ms) e o jogo pode travar. Chegue perto do roteador ou use o Wi-Fi de 5 GHz.', true);
     ir(j);
   }
@@ -93,25 +106,23 @@
   }
 
   function abrirEndereco() { fechar(); $('eUrl').value = est.base; $('eErro').textContent = ''; $('dEndereco').showModal(); }
-  function abrirJogo(j) { editando = j; $('jT').textContent = j ? 'Editar jogo' : 'Adicionar jogo'; $('jNome').value = j ? j.nome : ''; $('jUrl').value = j ? est.base + 'stream.html?hostId=' + j.h + '&appId=' + j.a : ''; $('jSteam').value = j ? j.steam : ''; $('jErro').textContent = ''; $('jTirar').hidden = !j; $('dJogo').showModal(); }
+  function abrirJogo(j) { editando = j; $('jT').textContent = j ? 'Editar jogo' : 'Adicionar jogo'; $('jNome').value = j ? j.nome : ''; $('jUrl').value = j ? j.url : ''; $('jSteam').value = j ? j.steam : ''; $('jErro').textContent = ''; $('jTirar').hidden = !j; $('dJogo').showModal(); }
   function fechar() { document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); }); }
 
   $('fEndereco').onsubmit = function (e) {
-    e.preventDefault(); var b = basePc($('eUrl').value), i = idsJogo($('eUrl').value);
-    if (!b) { $('eErro').textContent = 'Esse endereço não está certo. Ele começa com https://.'; return; }
+    e.preventDefault(); var t = $('eUrl').value, b = basePc(t), l = linkJogo(t);
+    if (!b) { $('eErro').textContent = 'Esse endereço não está certo. Ele é parecido com https://192.168.0.10.'; return; }
     est.base = b; gravar(); fechar(); desenhar(); medir();
-    if (/^http:/.test(b)) avisar('Sem https, o controle Bluetooth não funciona no navegador.');
-    if (i && !est.jogos.some(function (j) { return j.h === i.h && j.a === i.a; })) { abrirJogo(null); $('jUrl').value = $('eUrl').value.trim(); }
+    if (l && !est.jogos.some(function (j) { return j.go === l.go; })) { abrirJogo(null); $('jUrl').value = l.url; }
   };
   $('fJogo').onsubmit = function (e) {
-    e.preventDefault(); var n = $('jNome').value.trim(), i = idsJogo($('jUrl').value), s = $('jSteam').value.trim(), sid = steamId(s), erro = '';
+    e.preventDefault(); var n = $('jNome').value.trim(), i = linkJogo($('jUrl').value), s = $('jSteam').value.trim(), sid = steamId(s), erro = '';
     if (!n) erro = 'Escreva o nome do jogo.';
-    else if (!i) erro = 'Esse link não é de um jogo. Ele tem hostId e appId no final.';
-    else if (i.base !== est.base) erro = 'Esse link é de outro PC. O seu está em ' + est.base;
+    else if (!i) erro = 'Esse link não é de um jogo. O link do jogo tem #go= no fim.';
     else if (s && !sid) erro = 'Não achei o jogo nesse link da Steam. Deixe vazio para usar uma capa simples.';
-    else if (est.jogos.some(function (j) { return j !== editando && j.h === i.h && j.a === i.a; })) erro = 'Esse jogo já está na lista.';
+    else if (est.jogos.some(function (j) { return j !== editando && j.go === i.go; })) erro = 'Esse jogo já está na lista.';
     $('jErro').textContent = erro; if (erro) return;
-    var j = editando || { visto: 0 }; j.nome = n; j.h = i.h; j.a = i.a; j.steam = sid; if (!editando) est.jogos.push(j);
+    var j = editando || { visto: 0 }; j.nome = n; j.url = i.url; j.go = i.go; j.steam = sid; if (!editando) est.jogos.push(j);
     gravar(); fechar(); desenhar();
   };
   $('jTirar').onclick = function () { est.jogos = est.jogos.filter(function (j) { return j !== editando; }); gravar(); fechar(); desenhar(); };
@@ -119,8 +130,7 @@
   $('bSinal').onclick = function () { est.base ? medir() : abrirEndereco(); };
   $('bPreparar').onclick = $('oPreparar').onclick = function () { fechar(); $('dPreparar').showModal(); };
   $('bTenho').onclick = $('pEndereco').onclick = $('oEndereco').onclick = abrirEndereco;
-  $('bOpcoes').onclick = function () { $('oQual').value = est.qual; $('oCompat').checked = est.compat; $('oBiblioteca').hidden = $('oPassar').hidden = !est.base; $('dOpcoes').showModal(); };
-  $('oQual').onchange = function () { est.qual = this.value; gravar(); }; $('oCompat').onchange = function () { est.compat = this.checked; gravar(); };
+  $('bOpcoes').onclick = function () { $('oBiblioteca').hidden = $('oPassar').hidden = !est.base; $('dOpcoes').showModal(); };
   $('oBiblioteca').onclick = function () { window.open(est.base, '_blank', 'noopener'); };
   document.querySelectorAll('[data-fechar]').forEach(function (b) { b.onclick = function () { b.closest('dialog').close(); }; });
   $('aCancelar').onclick = parar; $('dAbrindo').addEventListener('cancel', function () { pedido++; });
@@ -129,7 +139,7 @@
   function empacotar(o) { return btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)), function (b) { return String.fromCharCode(b); }).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function abrirPacote(t) { var s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, function (c) { return c.charCodeAt(0); }))); }
   $('oPassar').onclick = async function () {
-    var l = location.origin + location.pathname + '#pc=' + empacotar(est);
+    var l = location.origin + location.pathname + '#pc=' + empacotar({ base: est.base, jogos: est.jogos });
     try { await navigator.clipboard.writeText(l); avisar('Link copiado. Abra no outro aparelho.'); $('dOpcoes').close(); } catch (e) { window.prompt('Copie este link:', l); }
   };
   function receber() {
@@ -167,7 +177,7 @@
   if (navigator.getGamepads) requestAnimationFrame(controle);
 
   // voltar do jogo pode trazer a pagina como estava, presa em "Abrindo"
-  addEventListener('pageshow', function (e) { if (e.persisted) { parar(); desenhar(); medir(); } });
+  addEventListener('pageshow', function (e) { if (e.persisted) { parar(); est = carregar(); desenhar(); medir(); } });
   addEventListener('online', medir); addEventListener('offline', function () { if (est.base) { rede = { nivel: 'fora' }; sinal(); } });
   desenhar(); sinal(); receber(); if (!$('dReceber').open) medir();
 })();

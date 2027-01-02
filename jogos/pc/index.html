@@ -41,8 +41,8 @@
 
 <dialog id="dEndereco" aria-labelledby="eT"><form id="fEndereco" novalidate>
   <h2 id="eT">Endereço do PC</h2>
-  <label for="eUrl">Endereço que termina em .ts.net</label>
-  <input id="eUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://meu-pc.exemplo.ts.net">
+  <label for="eUrl">Endereço que o programa mostra no PC</label>
+  <input id="eUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://192.168.0.10">
   <p class="erro" id="eErro" role="alert"></p>
   <div class="linha"><button class="btn claro">Salvar</button><button type="button" class="btn" data-fechar>Cancelar</button></div>
 </form></dialog>
@@ -51,7 +51,7 @@
   <h2 id="jT">Adicionar jogo</h2>
   <label for="jNome">Nome do jogo</label><input id="jNome" maxlength="60" autocomplete="off">
   <label for="jUrl">Link do jogo</label><input id="jUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <p class="fraco">Abra a biblioteca do PC, toque no jogo e copie o endereço da página que abriu.</p>
+  <p class="fraco">Na página do PC, toque nos três pontos do computador e em Criar app na tela inicial. Escolha o jogo, toque em Criar e copie o endereço do navegador.</p>
   <label for="jSteam">Link do jogo na Steam, para a capa (opcional)</label><input id="jSteam" autocomplete="off" autocapitalize="off" spellcheck="false">
   <p class="erro" id="jErro" role="alert"></p>
   <div class="linha"><button class="btn claro">Salvar</button><button type="button" class="btn" data-fechar>Cancelar</button></div>
@@ -60,10 +60,7 @@
 
 <dialog id="dOpcoes" aria-labelledby="oT">
   <h2 id="oT">Opções</h2>
-  <label for="oQual">Qualidade da imagem</label>
-  <select id="oQual"><option value="auto">Automática, conforme a resposta da rede</option><option value="leve">Leve: 720p</option><option value="media">Boa: 1080p</option><option value="alta">Máxima: 1080p com mais detalhe</option></select>
-  <label class="caixa"><input type="checkbox" id="oCompat"> Modo compatível, para redes que bloqueiam a imagem</label>
-  <button class="btn" id="oBiblioteca">Abrir a biblioteca do PC</button>
+  <button class="btn" id="oBiblioteca">Abrir a página do PC</button>
   <button class="btn" id="oEndereco">Trocar endereço do PC</button>
   <button class="btn" id="oPassar">Copiar link para outro aparelho</button>
   <button class="btn" id="oPreparar">Como preparar o PC</button>
@@ -78,16 +75,18 @@
 
 <dialog id="dPreparar" class="largo" aria-labelledby="pT">
   <h2 id="pT">Preparar o PC</h2>
-  <p>Você faz isto uma vez, no PC com Windows.</p>
+  <p>Você faz isto uma vez, em um PC com Windows 10 ou 11.</p>
   <ol>
-    <li><b>Instale o Sunshine.</b> Ele captura a imagem do jogo. <a href="https://github.com/LizardByte/Sunshine/releases/latest" target="_blank" rel="noopener">Baixar o Sunshine</a>. Ao abrir, crie um usuário e uma senha.</li>
-    <li><b>Abra o Moonlight Web.</b> Ele mostra o jogo no navegador. <a href="https://github.com/MrCreativ3001/moonlight-web-stream/releases/latest" target="_blank" rel="noopener">Baixar o Moonlight Web</a>, extraia a pasta e abra o <code>web-server</code>.</li>
-    <li><b>Ligue os dois.</b> No PC, abra <code>http://localhost:8080</code>, crie seu usuário com uma senha forte, adicione o PC <code>localhost</code> e digite no Sunshine o código que aparecer.</li>
-    <li><b>Instale o Tailscale</b> no PC e no celular, com a mesma conta. Ele cria uma rede só sua, então você não abre portas no roteador. <a href="https://tailscale.com/download" target="_blank" rel="noopener">Baixar o Tailscale</a></li>
-    <li><b>Crie o endereço seguro.</b> No PC, abra o Prompt de Comando e rode:<code class="bloco">tailscale serve --bg 8080</code>Se ele mostrar um link para ativar o HTTPS, abra e confirme. Não use o comando <code>funnel</code>: ele deixaria o PC visível para a internet toda.</li>
-    <li><b>Copie o endereço</b> que termina em <code>.ts.net</code> e coloque aqui.</li>
+    <li><b>Instale o Moonlight-Web.</b> <a href="https://github.com/linckosz/moonlight-web/releases/latest" target="_blank" rel="noopener">Abra a página do programa</a> no PC e baixe o arquivo que termina em <code>win-x64.exe</code>.</li>
+    <li><b>Gere um PIN.</b> Perto do relógio do Windows, clique com o botão direito no ícone do programa, abra Server Settings e gere o PIN de acesso. Cada aparelho usa um PIN.</li>
+    <li><b>Coloque os jogos.</b> Na mesma tela, em Apps deste PC, adicione o nome e o caminho do jogo. A Steam já aparece sozinha.</li>
+    <li><b>Abra no celular</b>, no mesmo Wi-Fi, o endereço que o programa mostra, parecido com <code>https://192.168.0.10</code>. O navegador avisa sobre o certificado, que foi criado pelo seu PC. Confira se o endereço é o seu, continue e digite o PIN.</li>
+    <li><b>Volte aqui</b>, coloque o endereço e adicione os jogos.</li>
   </ol>
-  <p class="fraco">Para jogar, o PC precisa estar ligado e sem suspender, com o Moonlight Web aberto. No celular, o Tailscale precisa estar conectado.</p>
+  <h2>Jogar fora de casa</h2>
+  <p>O jeito mais protegido é instalar o <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale</a> no PC e no celular, com a mesma conta. Ele cria uma rede só sua, sem abrir portas no roteador. Depois use o endereço do PC que o Tailscale mostra, que começa com <code>100.</code>, para adicionar os jogos.</p>
+  <p>O programa também tem um Link pela internet. Ele abre portas no seu roteador sozinho, e quem tiver o endereço e um PIN mexe no seu PC inteiro. Não passe nenhum dos dois.</p>
+  <p class="fraco">Para jogar, deixe o PC ligado e sem suspender. A imagem fica melhor com o PC no cabo de rede e o celular no Wi-Fi de 5 GHz.</p>
   <div class="linha"><button class="btn claro" id="pEndereco">Colocar o endereço</button><button class="btn" data-fechar>Fechar</button></div>
 </dialog>
 
