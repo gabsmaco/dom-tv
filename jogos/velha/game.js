@@ -11,17 +11,21 @@
 
   const W = canvas.width, H = canvas.height, N = 3, T = W / N;
   // board: 0 empty, 1 you (X), 2 ai (O)
-  let board, turn, winner, winLine, over, youScore, aiScore, draws, facil = true;
+  let board, turn, winner, winLine, over, youScore, aiScore, draws, partida = 0;
+  const mesa = Mesa({ depois: restartEl, dupla: true, nivel: 0, aoMudarModo: () => { loadScores(); newGame(); }, aoMudarNivel: () => newGame(), conquistas: Mesa.basicas('na velha', true).concat([
+    ['dificil', 'Muralha', 'Empate no nível Difícil, em que o computador não erra.', Mesa.so((c, p) => p.quem !== 2 && p.nivel === 2)]]) });
+  const ACERTA = [.45, .8, 1];   // de quantas em quantas jogadas o computador escolhe a melhor
 
   function newGame() {
     board = new Array(9).fill(0);
-    turn = 1; winner = 0; winLine = null; over = false;
-    messageEl.textContent = 'Sua vez: toque num quadro.';
+    turn = 1; winner = 0; winLine = null; over = false; partida++; mesa.comecou();
+    messageEl.textContent = mesa.dupla() ? 'Vez do X: toque num quadro.' : 'Sua vez: toque num quadro.';
     draw();
   }
 
   function loadScores() {
-    youScore = 0; aiScore = 0; draws = 0;
+    youScore = 0; aiScore = 0; draws = 0; youEl.textContent = aiEl.textContent = drawsEl.textContent = '0';
+    youEl.previousElementSibling.textContent = mesa.dupla() ? 'X' : 'Você'; aiEl.previousElementSibling.textContent = mesa.dupla() ? 'O' : 'Computador';
   }
 
   function winCombos() {
@@ -47,31 +51,32 @@
   }
 
   function onClick(e) {
-    if (over || turn !== 1) return;
+    if (over || (turn !== 1 && !mesa.dupla())) return;
     const i = cellFromEvent(e);
     if (i < 0 || board[i]) return;
-    board[i] = 1;
+    board[i] = turn;
     resolve();
   }
 
   function resolve() {
     const res = checkWin(board);
     if (res) { finish(res); return; }
-    turn = 2;
-    setTimeout(aiMove, 320);
+    turn = 3 - turn;
+    if (mesa.dupla()) { messageEl.textContent = turn === 1 ? 'Vez do X.' : 'Vez do O.'; return; }
+    const esta = partida; setTimeout(() => { if (esta === partida) aiMove(); }, 320);
   }
 
   function finish(res) {
     over = true; winner = res.p; winLine = res.line;
-    if (res.p === 1) { youScore++; youEl.textContent = String(youScore); messageEl.textContent = 'Você venceu! 🎉'; }
-    else if (res.p === 2) { aiScore++; aiEl.textContent = String(aiScore); messageEl.textContent = 'O computador venceu!'; }
+    if (res.p === 1) { youScore++; youEl.textContent = String(youScore); messageEl.textContent = mesa.dupla() ? 'O X venceu! 🎉' : 'Você venceu! 🎉'; }
+    else if (res.p === 2) { aiScore++; aiEl.textContent = String(aiScore); messageEl.textContent = mesa.dupla() ? 'O jogador O venceu! 🎉' : 'O computador venceu!'; }
     else { draws++; drawsEl.textContent = String(draws); messageEl.textContent = 'Empate!'; }
-    draw();
+    draw(); mesa.acabou(res.p);
   }
 
   function aiMove() {
     if (over) return;
-    const livres = board.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0), best = facil && Math.random() < .55 ? { index: livres[Math.floor(Math.random() * livres.length)] } : minimax(board, 2);
+    const livres = board.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0), best = Math.random() > ACERTA[mesa.nivel()] ? { index: livres[Math.floor(Math.random() * livres.length)] } : minimax(board, 2);
     board[best.index] = 2;
     const res = checkWin(board);
     if (res) { finish(res); return; }
@@ -137,8 +142,6 @@
 
   canvas.addEventListener('click', (e) => { onClick(e); draw(); });
   restartEl.addEventListener('click', newGame);
-  const bn = document.createElement('button'); bn.className = 'btn'; bn.type = 'button'; restartEl.after(bn);
-  const poeNivel = () => { bn.textContent = facil ? 'Nível: Fácil' : 'Nível: Difícil'; }; bn.onclick = () => { facil = !facil; poeNivel(); newGame(); }; poeNivel();
   loadScores();
   newGame();
 })();
