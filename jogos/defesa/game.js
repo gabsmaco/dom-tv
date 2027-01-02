@@ -100,7 +100,7 @@
     enemies = enemies.filter(e => !e.dead);
     bullets = bullets.filter(b => !b.done);
 
-    if (running && spawnQ === 0 && enemies.length === 0 && !over) { running = false; messageEl.textContent = `Onda ${wave} vencida! Ponha mais torres.`; }
+    if (running && spawnQ === 0 && enemies.length === 0 && !over) { running = false; if (window.__recorde) window.__recorde(wave); messageEl.textContent = `Onda ${wave} vencida! Ponha mais torres.`; }
   }
 
   function loop() {

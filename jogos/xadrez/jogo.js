@@ -22,7 +22,7 @@
   }
   function jogar(m) { var l = pos.getMoves(), i = l.findIndex(function (x) { return x.getFrom() === m.getFrom() && x.getTo() === m.getTo() && x.getKind() === m.getKind(); }); pos.makeMove(l[i]); lances.push(i); sel = null; guarda(); computador(); }
   function computador() {
-    if (pos.getStatus()) { pintar(); return; } pensando = true; pintar(); var v = ++vez, ini = Date.now();
+    if (pos.getStatus()) { if (pos.getStatus() === 1 && pos.getTurnColor() !== Chess.PieceColor.WHITE && window.__recorde) window.__recorde(nivel + 1); pintar(); return; } pensando = true; pintar(); var v = ++vez, ini = Date.now();
     if (!op) { op = new Worker('pensar.js'); op.onmessage = function (e) { if (e.data.vez !== vez) return; var v = vez; setTimeout(function () { if (v !== vez) return; pensando = false; pos.makeMove(pos.getMoves()[e.data.lance]); lances.push(e.data.lance); guarda(); pintar(); }, Math.max(0, 450 - (Date.now() - op.ini))); }; op.onerror = function () { op = null; pensando = false; pintar('O computador não respondeu. Toque em Voltar lance.'); }; }
     op.ini = ini; op.postMessage({ vez: v, lances: lances, nivel: NIVEIS[nivel][1] });
   }

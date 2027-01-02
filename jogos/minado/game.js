@@ -3,7 +3,8 @@ const numbers = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣
 const iDevise = navigator.platform.match(/^iP/)
 const feedback = document.querySelector('.feedback')
 
-var Game = function (cols, rows, number_of_bombs, set, usetwemoji) {
+var Game = function (cols, rows, number_of_bombs, set, usetwemoji, dia) {
+  this.dia = dia || null   // desafio do dia: o tabuleiro sai da data
   this.number_of_cells = cols * rows
   this.map = document.getElementById('map')
   this.cols = Number(cols)
@@ -30,7 +31,7 @@ Game.prototype.init = function () {
 
   function getIndex (x, y) {
     if (x > that.cols || x <= 0) return -1
-    if (y > that.cols || y <= 0) return -1
+    if (y > that.rows || y <= 0) return -1   // era cols: no campo de 9 por 10, a ultima linha nao contava e o jogo explodia sozinho
     return that.cols * (y - 1 ) + x - 1
   }
 
@@ -62,6 +63,17 @@ Game.prototype.init = function () {
   this.resetMetadata()
   this.bindEvents()
   this.updateBombsLeft()
+  if (this.dia) this.abrirComeco()
+}
+
+// no desafio, o jogo ja abre uma area sem bomba: todos comecam iguais e ninguem perde no primeiro toque
+Game.prototype.abrirComeco = function () {
+  var cells = Array.prototype.slice.call(document.getElementsByClassName('cell'))
+  var livres = cells.filter(function (c) { return c.mine_count === 0 })
+  if (!livres.length) livres = cells.filter(function (c) { return !c.isBomb })
+  var c = livres[Math.floor(this.sorte() * livres.length)]
+  c.reveal()
+  if (c.mine_count === 0) this.revealNeighbors(c)
 }
 
 Game.prototype.bindEvents = function () {
@@ -72,6 +84,7 @@ Game.prototype.bindEvents = function () {
     // clicking on a cell and revealing cell
     target.addEventListener('click', function (evt) {
       if (!target.isMasked || target.isFlagged) return
+      if (that.dia && !that.result) that.startTimer()
       if (document.getElementsByClassName('unmasked').length === 0) {
         that.startTimer()
 
@@ -141,11 +154,10 @@ Game.prototype.bindEvents = function () {
     }
   })
 
-  window.addEventListener('keydown', function (evt) {
-    if (evt.key == 'r' || evt.which == 'R'.charCodeAt()) {
-      that.restart(that.usetwemoji)
-    }
-  })
+  // uma vez so: antes, cada jogo novo deixava mais um ouvinte, e o R recomecava os antigos por cima
+  if (!Game.tecla) Game.tecla = window.addEventListener('keydown', function (evt) {
+    if (evt.key == 'r' || evt.which == 'R'.charCodeAt()) game.restart(game.usetwemoji)
+  }) || true
 }
 
 Game.prototype.game = function () {
@@ -187,9 +199,9 @@ Game.prototype.resetMetadata = function () {
 
 Game.prototype.startTimer = function () {
   if (this.timer) return
-  this.startTime = new Date()
+  this.startTime = Date.now()   // Date.now() desconta a pausa (ponte.js)
   this.timer = setInterval(function () {
-    document.getElementById('timer').textContent = ((new Date() - game.startTime) / 1000).toFixed(2)
+    document.getElementById('timer').textContent = ((Date.now() - game.startTime) / 1000).toFixed(2)
   }, 100)
 }
 
@@ -259,13 +271,14 @@ Game.prototype.bomb_array = function () {
   for (var n = 0; n < (this.number_of_cells - chance); n++) {
     arr.push(false)
   }
+  this.sorte = this.dia ? Desafio.sorteio('minado ' + this.dia) : Math.random
   return this.shuffle(arr)
 }
 
 Game.prototype.shuffle = function (array) {
   var currentIndex = array.length, temporaryValue, randomIndex
   while (currentIndex !== 0) {
-    randomIndex = Math.floor(Math.random() * currentIndex)
+    randomIndex = Math.floor(this.sorte() * currentIndex)
     currentIndex -= 1
     temporaryValue = array[currentIndex]
     array[currentIndex] = array[randomIndex]
@@ -293,12 +306,13 @@ Game.prototype.updateFeedback = function (text) {
 
 Game.prototype.showMessage = function () {
   clearInterval(this.timer)
-  var seconds = ((new Date() - this.startTime) / 1000).toFixed(2)
+  var seconds = ((Date.now() - this.startTime) / 1000).toFixed(2)
   var winner = this.result === 'won'
   var emoji = winner ? '😎' : '😵'
   this.updateFeedback(winner ? "Você venceu!" : "Explodiu!")
   document.querySelector('.wrapper').classList.add(this.result)
   document.getElementById('timer').textContent = seconds
+  if (this.aoAcabar) this.aoAcabar(winner, Number(seconds))
   document.getElementById('result').innerHTML = this.usetwemoji ? twemoji.parse(emoji) : emoji
 }
 

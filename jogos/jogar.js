@@ -147,7 +147,7 @@
     requestAnimationFrame(volta); var dt = Math.min(.05, (t - tUltimo) / 1000 || 0); tUltimo = t; var pads = lerPads(), q = pads.filter(Boolean).length;
     if (q !== nPads) {
       avisar(q < nPads ? (q ? 'Um controle desligou' : 'Controle desligado') : q > 1 ? (dois ? 'Segundo controle: jogador 2' : 'Segundo controle conectado') : 'Controle conectado'); nPads = q;
-      if (!!q !== temPad) { temPad = !!q; if (jogo) mostrarControle(querControle()); } if (jogo && !q) { fisico = zero(); aplicar(); } if (!$('menu').hidden) botoesDoMenu(); if (!q) captando = null;
+      if (!!q !== temPad) { temPad = !!q; if (jogo) { mostrarControle(querControle()); if (!$('inicio').hidden) pintarInicio(); } } if (jogo && !q) { fisico = zero(); aplicar(); } if (!$('menu').hidden) botoesDoMenu(); if (!q) captando = null;
     }
     if (q || nAntes) {
       var crus = pads.map(lerBotoes), n = juntar(crus), pausa = crus.some(function (c) { return c.pausa; }), desce = function (k) { return n.b[k] && !bAntes[k]; };
@@ -218,7 +218,7 @@
 
   // ---------- telas: inicio e pausa
   var folhaP = document.createElement('section'); folhaP.className = 'folha'; folhaP.id = 'pontos'; folhaP.hidden = true; folhaP.setAttribute('role', 'dialog'); folhaP.setAttribute('aria-modal', 'true'); folhaP.setAttribute('aria-labelledby', 'pNome'); folhaP.innerHTML = '<div class="cx"><h1 id="pNome"></h1><p id="pTexto"></p><div id="pLista"></div><button class="btn" id="pVoltar">Voltar</button></div>'; B.insertBefore(folhaP, $('aviso'));
-  var aberta = function () { return !$('inicio').hidden ? $('inicio') : !folhaP.hidden ? folhaP : !$('botoes').hidden ? $('botoes') : !$('menu').hidden ? $('menu') : null; };
+  var aberta = function () { return !$('ajuda').hidden ? $('ajuda') : !$('inicio').hidden ? $('inicio') : !folhaP.hidden ? folhaP : !$('botoes').hidden ? $('botoes') : !$('menu').hidden ? $('menu') : null; };
   function mover(d) { var l = Array.from(aberta().querySelectorAll('button')).filter(function (b) { return b.offsetParent !== null || b.offsetWidth; }), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus(); }
   function fazer(f) { fecharMenu(); Promise.resolve().then(f).then(function (r) { if (r) avisar(r); }).catch(function () { avisar('Não deu certo. Tente de novo.'); }); }
   // lista com foto e data, mandada pelo jogo: {titulo, texto, itens: [{nome, sub, foto, vazio, confirma, f}]}
@@ -241,7 +241,7 @@
   }
   function abrirMenu() { if (!rodando || emPausa) return; soltarTudo(); try { if (moldura.contentWindow.__aoPausar) moldura.contentWindow.__aoPausar(); } catch (e) {} extras(); fisico = zero(); emPausa = true; var p = ponte(); if (p) p.pausar(true); $('mTamT').textContent = 'Tamanho ' + Math.round(gosto.t * 100) + '%'; $('menu').hidden = false; botoesDoMenu(); $('mSegue').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('mSegue').blur(); }
   function fecharMenu() { $('menu').hidden = folhaP.hidden = true; perguntando = false; emPausa = false; var p = ponte(); if (p) { p.pausar(false); p.acordar(); } antes = {}; foca(); }
-  function voltar() { if (!$('botoes').hidden) { if (captando) { captando = null; listarBotoes(); mover(1); } else fecharBotoes(); return; } if (!$('inicio').hidden) return sair(); if (!folhaP.hidden && !perguntando) return fecharPontos(); if (emPausa) return sair(); if (rodando) abrirMenu(); else sair(); }
+  function voltar() { if (!$('ajuda').hidden) return fecharAjuda(); if (!$('botoes').hidden) { if (captando) { captando = null; listarBotoes(); mover(1); } else fecharBotoes(); return; } if (!$('inicio').hidden) return sair(); if (!folhaP.hidden && !perguntando) return fecharPontos(); if (emPausa) return sair(); if (rodando) abrirMenu(); else sair(); }
   // espera o jogo terminar de se guardar, no maximo 1,5 s
   var saindo = false;
   function sair() { if (saindo) return; var g = null; try { g = moldura && moldura.contentWindow.__guardando; } catch (e) {} if (!g) return irEmbora(); saindo = true; var fim = function () { if (saindo) { saindo = false; irEmbora(); } }; g.then(fim, fim); setTimeout(fim, 1500); }
@@ -249,6 +249,13 @@
   function tamanho(d) { gosto.t = Math.max(.7, Math.min(1.5, Math.round((gosto.t + d) * 10) / 10)); guarda(); $('mTamT').textContent = 'Tamanho ' + Math.round(gosto.t * 100) + '%'; arrumar(); arrumar(); pintar(); }
   function telaCheia() { var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) return; try { var r = f.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { if (screen.orientation && screen.orientation.lock && jogo.gira) screen.orientation.lock(jogo.gira === 'deitado' ? 'landscape' : 'portrait').catch(function () {}); }).catch(function () {}); } catch (e) {} }
   var podeCheia = function () { return !NO_APP && !NA_TV && (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !/iPhone|iPod/.test(navigator.userAgent); };
+
+  // ---------- na primeira vez, antes de abrir, mostra o que cada botao faz; depois fica no botao da tela de inicio (inicio.js)
+  function ajudaDeAgora() { if (!jogo || !window.Inicio || id === 'meu') return null; var como = temPad ? 'pad' : NA_TV ? 'tv' : TOQUE ? 'tela' : 'teclado', l = Inicio.ajuda(jogo, como, FIS.map(function (n) { var f = funcoes().find(function (x) { return x.n === n; }); return { n: n, l: LETRA[FIS.find(function (x) { return acaoDe(x) === n; })], t: f ? f.t : '' }; }), NO_APP); return l && { itens: l, chave: como + ':' + (jogo.ponteiro && id !== 'minado' ? 'seta' : id) }; }
+  function verAjuda(a) { Inicio.desenhar($('aLista'), a.itens); gosto.ajuda = Object.assign({}, gosto.ajuda); gosto.ajuda[a.chave] = 1; guarda(); $('inicio').hidden = true; $('ajuda').hidden = false; $('ajuda').scrollTop = 0; $('aJogar').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('aJogar').blur(); }
+  function fecharAjuda() { $('ajuda').hidden = true; $('inicio').hidden = false; $('iAjuda').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('iAjuda').blur(); }
+  function comecar() { var a = ajudaDeAgora(); if (a && !(gosto.ajuda && gosto.ajuda[a.chave])) verAjuda(a); else jogar(); }
+  function pintarInicio() { var r = window.Inicio ? Inicio.recorde(id) : ''; $('iRecorde').textContent = r; $('iRecorde').hidden = !r; $('iAjuda').hidden = !ajudaDeAgora(); }
 
   // ---------- abre o jogo
   var tDemora, trava = null;
@@ -275,16 +282,16 @@
     moldura.src = jogo.url ? jogo.url + (novo === true ? '&novo=1' : '') : jogo.id + '/index.html'; $('palco').insertBefore(moldura, $('palco').firstChild); clearTimeout(tDemora); if (!carga) tDemora = setTimeout(function () { $('gTexto').textContent = 'Está demorando. Confira a internet.'; $('gDeNovo').hidden = false; }, 20000);
   }
   function acordado() { try { if (navigator.wakeLock && rodando && !document.hidden) navigator.wakeLock.request('screen').then(function (w) { trava = w; }).catch(function () {}); } catch (e) {} }
-  function jogar() { $('inicio').hidden = true; rodando = true; if (TOQUE && podeCheia()) telaCheia(); mostrarControle(querControle()); carregar(); acordado(); try { var r = JSON.parse(localStorage.getItem('domtv.jogos.rec') || '[]').filter(function (x) { return x !== id; }); r.unshift(id); localStorage.setItem('domtv.jogos.rec', JSON.stringify(r.slice(0, 20))); } catch (e) {} manda({ domtvJogo: 'jogando', id: id }); }
+  function jogar() { $('inicio').hidden = $('ajuda').hidden = true; rodando = true; if (TOQUE && podeCheia()) telaCheia(); mostrarControle(querControle()); carregar(); acordado(); try { var r = JSON.parse(localStorage.getItem('domtv.jogos.rec') || '[]').filter(function (x) { return x !== id; }); r.unshift(id); localStorage.setItem('domtv.jogos.rec', JSON.stringify(r.slice(0, 20))); } catch (e) {} manda({ domtvJogo: 'jogando', id: id }); }
   function usar(j) {
     jogo = j; ctl = j.ctl || null; dois = !!j.dois; document.title = j.nome + ' · Dom TV'; $('bNome').textContent = $('iNome').textContent = $('mNome').textContent = j.nome; $('iLinha').textContent = j.linha || '';
-    $('iComo').textContent = $('mComo').textContent = j.como || ''; if (j.capa !== 0) $('inicio').style.backgroundImage = 'url("capas/' + j.id + '.jpg")'; giraOuNao(); B.dataset.menu = j.menu || 'e'; montarControle(); $('bCtl').hidden = !ctl; $('mCtl').hidden = !ctl; $('mCheia').hidden = !podeCheia(); $('iJogar').focus({ preventScroll: true }); if (!NA_TV) $('iJogar').blur();
+    $('iComo').textContent = $('mComo').textContent = j.como || ''; if (j.capa !== 0) $('inicio').style.backgroundImage = 'url("capas/' + j.id + '.jpg")'; giraOuNao(); pintarInicio(); B.dataset.menu = j.menu || 'e'; montarControle(); $('bCtl').hidden = !ctl; $('mCtl').hidden = !ctl; $('mCheia').hidden = !podeCheia(); $('iJogar').focus({ preventScroll: true }); if (!NA_TV) $('iJogar').blur();
   }
   function giraOuNao() { var emPe = innerHeight > innerWidth, t = ''; if (TOQUE && jogo) { if (jogo.gira === 'deitado' && emPe) t = 'Fica melhor com o celular deitado.'; if (jogo.gira === 'empe' && !emPe) t = 'Fica melhor com o celular em pé.'; } $('iGira').textContent = t; $('iGira').hidden = !t; }
 
   $('mBotoes').onclick = abrirBotoes; $('btVolta').onclick = fecharBotoes; $('btPadrao').onclick = function () { if (gosto.botoes) delete gosto.botoes[chaveBt]; guarda(); captando = null; listarBotoes(); mover(1); };
   $('mVibra').onclick = function () { gosto.vibra = gosto.vibra === false; guarda(); botoesDoMenu(); };
-  $('iJogar').onclick = jogar; $('iVoltar').onclick = sair; $('bVoltar').onclick = function () { abrirMenu(); }; $('bMenu').onclick = $('flutua').onclick = abrirMenu; $('bCtl').onclick = trocarControle; $('mSegue').onclick = fecharMenu;
+  $('iJogar').onclick = comecar; $('aJogar').onclick = jogar; $('aVoltar').onclick = fecharAjuda; $('iAjuda').onclick = function () { var a = ajudaDeAgora(); if (a) verAjuda(a); }; $('iVoltar').onclick = sair; $('bVoltar').onclick = function () { abrirMenu(); }; $('bMenu').onclick = $('flutua').onclick = abrirMenu; $('bCtl').onclick = trocarControle; $('mSegue').onclick = fecharMenu;
   $('mDeNovo').onclick = function () { fecharMenu(); soltarTudo(); carregar(true); }; $('mCtl').onclick = function () { trocarControle(); fecharMenu(); }; $('mMenos').onclick = function () { tamanho(-.1); }; $('mMais').onclick = function () { tamanho(.1); }; $('mSair').onclick = sair; $('pVoltar').onclick = fecharPontos; $('mCheia').onclick = function () { fecharMenu(); telaCheia(); }; $('gDeNovo').onclick = carregar;
   addEventListener('resize', function () { medir(); arrumar(); arrumar(); pintar(); giraOuNao(); }); addEventListener('orientationchange', function () { setTimeout(function () { medir(); arrumar(); arrumar(); pintar(); }, 350); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (rodando && !emPausa) abrirMenu(); } else acordado(); });

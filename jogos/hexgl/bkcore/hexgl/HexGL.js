@@ -189,6 +189,8 @@ bkcore.hexgl.HexGL.prototype.displayScore = function(f, l)
 		bkcore.Timer.msToTimeString(l[2])
 	];
 
+	if(this.gameplay.result == this.gameplay.results.FINISH && window.__recorde) window.__recorde(f, true);	// Dom TV
+
 	if(this.gameover !== null)
 	{
 		this.gameover.style.display = "block";
