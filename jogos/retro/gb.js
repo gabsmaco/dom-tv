@@ -68,5 +68,5 @@ window.GameBoy = (function () {
     });
   }
   function botao(n, sim) { var f = e && M['_set_joyp_' + ({ a: 'A', b: 'B' }[n] || n)]; if (f && /^(a|b|select|start|up|down|left|right)$/.test(n)) f(e, sim ? 1 : 0); }
-  return { abrir: abrir, botao: botao, ponto: ponto, porPonto: porPonto, voltarTempo: voltarTempo, trocarCor: function () { return pintar(cor + 1); }, colorido: function () { return colorido; }, guardar: guardar, pronto: function () { return !!e; }, segundos: function () { return e ? agora() / RELOGIO : 0; }, som: function () { return som && som.state; } };
+  return { abrir: abrir, botao: botao, foto: function () { return tela.toDataURL('image/png'); }, ponto: ponto, porPonto: porPonto, voltarTempo: voltarTempo, trocarCor: function () { return pintar(cor + 1); }, colorido: function () { return colorido; }, guardar: guardar, pronto: function () { return !!e; }, segundos: function () { return e ? agora() / RELOGIO : 0; }, som: function () { return som && som.state; } };
 })();

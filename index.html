@@ -83,7 +83,10 @@ button{background:#fff;color:#0B0D12;font-weight:800;margin-top:12px}
   addEventListener("online", function () { if ($("trancado").hidden) return; $("erro").textContent = ""; if (espera && !$("link").value.trim()) abrir(espera); });
   // Link completo aberto na mesma aba em que a pagina ja estava: so muda o final do endereco.
   addEventListener("hashchange", function () { var n = achar(location.hash); if (n && !$("trancado").hidden) abrir(n); });
-  var k = achar(location.hash) || lembrada();
+  var k = achar(location.hash) || lembrada(), temLogin = false;
+  // Quem entrou com login e senha volta pela tela de login, que ja lembra a pessoa.
+  try { temLogin = !!JSON.parse(localStorage.getItem("domtv_conta")).kek; } catch (e) {}
+  if (!k && temLogin) return location.replace("entrar.html" + location.hash);
   k ? abrir(k) : pedir("");
 })();
 </script>
