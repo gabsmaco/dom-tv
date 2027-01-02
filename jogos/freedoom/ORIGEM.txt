@@ -3,4 +3,4 @@ Autor: Contributors to the Freedoom project
 Licenca: BSD-3-Clause (dados); GPL-2.0 (motor PrBoom)
 Original: https://github.com/freedoom/freedoom
 
-Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). O arquivo do jogo e o original, so compactado. Motor: https://github.com/libretro/libretro-prboom pelo EmulatorJS 4.2.3, sem mudancas. A licenca continua a mesma do original.
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). O arquivo freedoom1.wad veio, sem mudancas, do pacote freedoom 0.13.0-3 do Ubuntu/Debian (https://packages.ubuntu.com/source/freedoom), so compactado; da versao 0.13.0 oficial do GitHub mudam apenas a marca da versao e a tela de titulo. Motor: https://github.com/libretro/libretro-prboom pelo EmulatorJS 4.2.3, sem mudancas. A licenca continua a mesma do original.
