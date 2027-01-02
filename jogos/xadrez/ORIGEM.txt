@@ -1,0 +1,6 @@
+JavaScript Chess (Xadrez)
+Autor: Kaj Bjorklund
+Licenca: MIT
+Original: https://github.com/kbjorklu/chess
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). O tabuleiro na tela e novo; as regras e o computador sao do original. A licenca continua a mesma do original.

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><head><script src="../ponte.js"></script><script src="../teclas.js" data-sempre="1"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Freedoom</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:#000;color:#F8F9FC;font:500 16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+#emu{position:fixed;inset:0}#falha{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}.ejs_virtualGamepad_open{display:none!important}
+#toca{position:fixed;inset:0;z-index:9;width:100%;border:0;background:rgba(6,7,11,.78);font:700 1.25rem system-ui,sans-serif}#toca b{background:#fff;color:#0A0C14;border-radius:16px;padding:14px 24px}
+</style></head><body>
+<div id="emu"></div><p id="falha" hidden>Não consegui abrir o jogo. Confira a internet e tente de novo.</p><button id="toca" hidden><b>Toque para começar</b></button>
+<script>
+(function () {
+  'use strict';
+  var w = window, $ = function (i) { return document.getElementById(i); };
+  var IDX = { up: 4, down: 5, left: 6, right: 7, select: 2, start: 3, a: [9, 8], b: 8, x: 1, y: 9, l: 10, r: 11, zl: 12, zr: 13 };   // no controle da TV so existe o OK: ele atira, abre porta e confirma no menu
+  w.EJS_player = '#emu'; w.EJS_core = 'prboom'; w.EJS_gameUrl = 'freedoom1.zip'; w.EJS_gameName = 'freedoom1'; w.EJS_gameID = 1; w.EJS_pathtodata = '../retro/dados/'; w.EJS_startOnLoaded = true; w.EJS_language = 'pt-BR'; w.EJS_color = '#7048E8'; w.EJS_backgroundColor = '#000'; w.EJS_threads = false; w.EJS_volume = .8;
+  w.EJS_defaultOptions = { 'virtual-gamepad': 'disabled', 'save-state-location': 'browser' }; w.EJS_Buttons = { gamepad: false, cheat: false, netplay: false, contextMenu: false, screenRecord: false, exitEmulation: false, fullscreen: false, cacheManager: false, rightClick: false, screenshot: false };
+  w.__botao = function (n, sim) { var g = w.EJS_emulator && w.EJS_emulator.gameManager; if (n in IDX && g && g.functions) try { [].concat(IDX[n]).forEach(function (i) { g.functions.simulateInput(0, i, sim ? 1 : 0); }); } catch (e) {} return true; };
+  w.__extras = function () {
+    var E = w.EJS_emulator; if (!E || !E.gameManager || !E.started) return []; var n = 'freedoom1.state';
+    return [{ nome: 'Salvar este ponto', f: function () { return Promise.resolve(E.storage.states.put(n, E.gameManager.getState())).then(function () { return 'Ponto salvo neste aparelho'; }); } },
+      { nome: 'Voltar ao ponto salvo', f: function () { return E.storage.states.get(n).then(function (e) { if (!e) return 'Ainda não há ponto salvo'; E.gameManager.loadState(e); return 'Voltei ao ponto salvo'; }); } }];
+  };
+  setInterval(function () { var E = w.EJS_emulator, p = w.__ponte; $('toca').hidden = !(E && E.started && p && p.semSom()); }, 250);   // no iPhone o som so liga com um toque
+  $('toca').onclick = function () { w.__ponte.acordar(); };
+  function trazer(u, f) { var s = document.createElement('script'); s.src = u; s.onload = f; s.onerror = function () { $('falha').hidden = false; }; document.body.appendChild(s); }
+  trazer('../retro/fflate.js', function () { trazer('../retro/dados/loader.js'); });
+})();
+</script></body></html>

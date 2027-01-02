@@ -1,0 +1,4 @@
+Minhoca na Horta
+Autor: Dom TV
+Licenca: MIT
+Jogo original do Dom TV, feito em 2027, sem codigo nem arte de terceiros.

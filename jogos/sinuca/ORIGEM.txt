@@ -1,0 +1,6 @@
+Classic 8-Ball (Sinuca)
+Autor: Chen Shmilovich
+Licenca: MIT
+Original: https://github.com/henshmi/Classic-Pool-Game
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). Menu, mira, forca e sons novos; a musica do original nao foi usada. A licenca continua a mesma do original.

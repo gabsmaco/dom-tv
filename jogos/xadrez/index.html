@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR"><head><script src="../ponte.js"></script><script src="../teclas.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Xadrez</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;overflow:hidden;background:#06070B;color:#F8F9FC;font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px}
+#tab{--c:min(calc((100vw - 20px)/8),calc((100vh - 170px)/8));display:grid;grid-template-columns:repeat(8,var(--c));grid-template-rows:repeat(8,var(--c));border-radius:12px;overflow:hidden;flex:none}
+#tab button{all:unset;position:relative;display:grid;place-items:center;font-size:calc(var(--c)*.78);line-height:1;cursor:pointer;font-family:"DejaVu Sans","Segoe UI Symbol","Apple Symbols","Noto Sans Symbols2",serif}
+#tab .cl{background:#C9D0E4}#tab .es{background:#6B76A0}#tab .ult{box-shadow:inset 0 0 0 99px rgba(112,72,232,.35)}#tab .sel{box-shadow:inset 0 0 0 4px #FFD60A}#tab .xeque{box-shadow:inset 0 0 0 99px rgba(255,70,90,.6)}
+#tab .pb{color:#fff;-webkit-text-stroke:1.2px #10131C;paint-order:stroke fill}#tab .pp{color:#10131C}
+.pode:after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:#FFD60A;box-shadow:0 0 0 2px rgba(0,0,0,.4)}.pode.come:after{width:86%;height:86%;background:none;box-shadow:inset 0 0 0 4px #FFD60A}
+#msg{margin:0;min-height:1.35em;text-align:center}.lin{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.lin button{font:inherit;color:inherit;min-height:52px;padding:8px 18px;border-radius:16px;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);cursor:pointer}.lin button:focus-visible{outline:3px solid #FFD60A}.lin button:disabled{opacity:.4}
+#promo{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:16px;background:rgba(6,7,11,.85);z-index:3}
+@media(orientation:landscape){body{flex-direction:row;gap:24px}#tab{--c:min(calc((100vh - 16px)/8),calc((100vw - 260px)/8))}#lado{width:210px}.lin{flex-direction:column}#msg{min-height:4em}}
+#lado{display:flex;flex-direction:column;gap:10px}
+</style></head><body>
+<div id="tab"></div>
+<div id="lado"><p id="msg" role="status"></p><div class="lin"><button id="nivel"></button><button id="desfaz">Voltar lance</button><button id="novo">Novo jogo</button></div></div>
+<div id="promo" hidden><b>Trocar o peão por</b><div class="lin" id="quais"></div></div>
+<script src="chess.js"></script><script src="bitboard.js"></script><script src="zobrist.js"></script><script src="move.js"></script><script src="position.js"></script><script src="jogo.js"></script>
+</body></html>
