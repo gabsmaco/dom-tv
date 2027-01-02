@@ -10,9 +10,14 @@
   const restartEl = document.getElementById('restart');
 
   const W = canvas.width, H = canvas.height;
-  const PR = 28, PU = 13, TARGET = 7;
+  const PR = 28, PU = 13, TARGET = 7, GOL = 110;   // GOL: metade da largura do gol
+  // vel: passo do computador por quadro; volta: rapidez para ir e vir; mira: quanto ele adivinha para onde o disco vai
+  const NIVEIS = [{ vel: 2.2, volta: .03, mira: 0 }, { vel: 3.6, volta: .05, mira: 0 }, { vel: 6, volta: .09, mira: 1 }];
 
   let you, ai, puck, youScore, aiScore, over;
+  const mesa = Mesa({ depois: restartEl, conquistas: Mesa.basicas('no hockey', false).concat([
+    ['dificil', 'Mestre do gelo', 'Vença no nível Difícil.', Mesa.so((c, p) => p.quem === 1 && p.nivel === 2)],
+    ['zero', 'Goleiro de ferro', 'Vença sem levar nenhum gol.', Mesa.so((c, p) => p.quem === 1 && p.levou === 0)]]) });
 
   function resetPuck(dir) {
     puck = { x: W / 2, y: H / 2, vx: (Math.random() * 2 - 1) * 3, vy: dir * 3.2, r: PU };
@@ -21,9 +26,10 @@
   function newGame() {
     you = { x: W / 2, y: H - 70, r: PR };
     ai = { x: W / 2, y: 70, r: PR };
-    youScore = 0; aiScore = 0; over = false; targetEl.textContent = String(TARGET);
+    youScore = 0; aiScore = 0; over = false; mesa.comecou(); targetEl.textContent = String(TARGET);
     youEl.textContent = '0'; aiEl.textContent = '0';
     messageEl.textContent = 'Arraste o dedo para mover o seu disco.';
+    for (const p of [you, ai]) { p.px = p.x; p.py = p.y; p.vx = p.vy = 0; }
     resetPuck(Math.random() < 0.5 ? 1 : -1);
     draw();
   }
@@ -35,7 +41,8 @@
       const nx = dx / d, ny = dy / d;
       const overlap = p.r + pad.r - d;
       p.x += nx * overlap; p.y += ny * overlap;
-      const dot = p.vx * nx + p.vy * ny;
+      const dot = (p.vx - pad.vx) * nx + (p.vy - pad.vy) * ny;   // conta tambem a forca de quem bate
+      if (dot >= 0) return;   // ja esta indo embora: nao puxa de volta
       p.vx -= 2 * dot * nx; p.vy -= 2 * dot * ny;
       p.vx = Math.max(-12, Math.min(12, p.vx * 1.06));
       p.vy = Math.max(-12, Math.min(12, p.vy * 1.06));
@@ -43,22 +50,30 @@
   }
 
   function update() {
-    if (over) return;
+    if (over || mesa.aberta()) return;
+    for (const p of [you, ai]) { p.vx = (p.vx + p.x - p.px) / 2; p.vy = (p.vy + p.y - p.py) / 2; p.px = p.x; p.py = p.y; }
+    if (Math.abs(puck.vy) < .8) puck.vy = puck.vy < 0 ? -.8 : .8;   // nunca para num canto que ninguem alcanca
     puck.x += puck.vx; puck.y += puck.vy;
     if (puck.x < puck.r) { puck.x = puck.r; puck.vx *= -1; }
     if (puck.x > W - puck.r) { puck.x = W - puck.r; puck.vx *= -1; }
-    if (puck.y < puck.r) { puck.y = puck.r; puck.vy *= -1; }
-    if (puck.y > H - puck.r) { puck.y = H - puck.r; puck.vy *= -1; }
+    // no meio fica o gol; fora dele, o disco bate na parede
+    if (Math.abs(puck.x - W / 2) > GOL) {
+      if (puck.y < puck.r || puck.y > H - puck.r) puck.vx = Math.max(-12, Math.min(12, puck.vx + Math.random() * 2 - 1));   // sem isto o disco pode repetir o mesmo caminho para sempre
+      if (puck.y < puck.r) { puck.y = puck.r; puck.vy = Math.abs(puck.vy); }
+      if (puck.y > H - puck.r) { puck.y = H - puck.r; puck.vy = -Math.abs(puck.vy); }
+    }
 
     collide(puck, you);
     collide(puck, ai);
 
     // AI movement
-    const targetX = puck.x;
+    const nv = NIVEIS[mesa.nivel()], tempo = puck.vy < 0 ? (puck.y - ai.y) / -puck.vy : 0;
+    let targetX = puck.x + puck.vx * Math.max(0, Math.min(60, tempo)) * nv.mira;
+    if (targetX < PU) targetX = 2 * PU - targetX; if (targetX > W - PU) targetX = 2 * (W - PU) - targetX;   // conta a batida na parede do lado
     const dir = Math.sign(targetX - ai.x) || 1;
-    ai.x += dir * Math.min(5.2, Math.abs(targetX - ai.x));
+    ai.x += dir * Math.min(nv.vel, Math.abs(targetX - ai.x));
     ai.x = Math.max(PR, Math.min(W - PR, ai.x));
-    ai.y += (Math.max(60, Math.min(puck.y - 40, H / 2 - PR - 10)) - ai.y) * 0.08;
+    ai.y += (Math.max(60, Math.min(puck.y - 40, H / 2 - PR - 10)) - ai.y) * nv.volta;
 
     // goals
     if (puck.y < 0) { youScore++; youEl.textContent = String(youScore); checkWin(1); }
@@ -66,8 +81,8 @@
   }
 
   function checkWin(dir) {
-    if (youScore >= TARGET) { over = true; messageEl.textContent = 'Você venceu! 🎉'; }
-    else if (aiScore >= TARGET) { over = true; messageEl.textContent = 'O computador venceu!'; }
+    if (youScore >= TARGET) { over = true; messageEl.textContent = 'Você venceu! 🎉'; mesa.acabou(1, { levou: aiScore }); }
+    else if (aiScore >= TARGET) { over = true; messageEl.textContent = 'O computador venceu!'; mesa.acabou(2); }
     else resetPuck(dir);
   }
 
@@ -79,8 +94,8 @@
     ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(W / 2, H / 2, 60, 0, Math.PI * 2); ctx.stroke();
     // goals
-    ctx.fillStyle = 'rgba(128,237,153,0.25)'; ctx.fillRect(0, 0, W, 6);
-    ctx.fillStyle = 'rgba(255,94,126,0.25)'; ctx.fillRect(0, H - 6, W, 6);
+    ctx.fillStyle = 'rgba(128,237,153,0.7)'; ctx.fillRect(W / 2 - GOL, 0, 2 * GOL, 10);
+    ctx.fillStyle = 'rgba(255,94,126,0.7)'; ctx.fillRect(W / 2 - GOL, H - 10, 2 * GOL, 10);
 
     // puck
     ctx.save(); ctx.shadowBlur = 14; ctx.shadowColor = '#ffe66d';
@@ -103,6 +118,8 @@
   });
   restartEl.addEventListener('click', newGame);
 
-  function loop() { update(); draw(); requestAnimationFrame(loop); }
+  // 60 passos por segundo em qualquer tela: sem isto, num celular de 120 Hz o jogo corre em dobro
+  let antes = 0, sobra = 0;
+  function loop(t) { sobra = Math.min(100, sobra + Math.max(0, t - (antes || t))); antes = t; while (sobra >= 16) { update(); sobra -= 1000 / 60; } draw(); requestAnimationFrame(loop); }
   newGame(); requestAnimationFrame(loop);
 })();

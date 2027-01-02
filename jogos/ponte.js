@@ -105,15 +105,17 @@
 
   // ---- controle que os jogos leem por navigator.getGamepads
   var nulo = function () { return { pressed: false, touched: false, value: 0 }; };
-  var pad = { id: 'Controle Dom TV (STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.apply(null, Array(17)).map(nulo), vibrationActuator: null };
-  var padLigado = false, ORDEM = ['a', 'b', 'x', 'y', 'l', 'r', 'zl', 'zr', 'select', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right', 'home'];
-  var deFora = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : function () { return []; };
-  function listaPads() { var p = mae || ponte; if (!p.padLigado()) return [null, null, null, null]; var r = [p.pad, null, null, null]; try { var f = Array.from(deFora()).filter(Boolean); if (f.length > 1) r[1] = f[1]; } catch (e) {} return r; }
+  // vibrar(forca de 0 a 1, tempo em ms, jogador 0 ou 1): quem treme o aparelho e a pagina de fora
+  function vibrar(f, ms, j) { if (pausado) return; if (mae) { mae.vibrar(f, ms, j); return; } try { if (window.parent !== window) window.parent.postMessage({ domtvJogo: 'vibrar', f: f, ms: ms, j: j }, '*'); } catch (e) {} }
+  function novoPad(i) { return { id: 'Controle Dom TV (STANDARD GAMEPAD)', index: i, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.apply(null, Array(17)).map(nulo), vibrationActuator: { type: 'dual-rumble', effects: ['dual-rumble'], playEffect: function (t, o) { o = o || {}; vibrar(Math.max(+o.strongMagnitude || 0, +o.weakMagnitude || 0), o.duration, i); return Promise.resolve('complete'); }, reset: function () { return Promise.resolve('complete'); } } }; }
+  var pads = [novoPad(0), novoPad(1)], ligados = [false, false], ORDEM = ['a', 'b', 'x', 'y', 'l', 'r', 'zl', 'zr', 'select', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right', 'home'];
+  function listaPads() { return (mae || ponte).pads().concat([null, null]); }
   try { Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: listaPads }); } catch (e) { try { navigator.getGamepads = listaPads; } catch (x) {} }
-  function estadoPad(est) {
+  function estadoPad(est, j) {
+    j = j === 1 ? 1 : 0; var pad = pads[j];
     ORDEM.forEach(function (n, i) { var v = est.b[n] ? 1 : 0, b = pad.buttons[i]; b.pressed = b.touched = !!v; b.value = v; });
     pad.axes[0] = est.lx; pad.axes[1] = est.ly; pad.axes[2] = est.rx; pad.axes[3] = est.ry; pad.timestamp = agora();
-    if (!padLigado) { padLigado = true; try { var e = new Event('gamepadconnected'); Object.defineProperty(e, 'gamepad', { value: pad }); window.dispatchEvent(e); } catch (x) {} }
+    if (!ligados[j]) { ligados[j] = true; try { var e = new Event('gamepadconnected'); Object.defineProperty(e, 'gamepad', { value: pad }); window.dispatchEvent(e); } catch (x) {} }
   }
 
   // ---- o que so um jogo precisa: mirar com o direcional da direita e comecar pelo botao
@@ -133,7 +135,7 @@
   var aj = AJUSTES[id] || {};
   function soltar() { Object.keys(apertadas).forEach(function (c) { if (apertadas[c]) tecla(c, false); }); if (aj.mira) aj.mira(0, 0, false); }
 
-  var ponte = { id: id, tecla: tecla, rato: rato, ponteiro: ponteiro, pausar: pausar, acordar: acordar, soltar: soltar, pad: pad, padLigado: function () { return padLigado; }, estadoPad: estadoPad, mira: function (x, y, on) { if (aj.mira) aj.mira(x, y, on); }, botao: function (n, sim) { if (typeof window.__botao === 'function' && window.__botao(n, sim)) return true; return aj.botao ? aj.botao(n, sim) : false; }, temMira: !!aj.mira, estaPausado: function () { return pausado; }, semSom: function () { return !pausado && ctxs.some(function (c) { return c.state !== 'running' && c.state !== 'closed'; }); } };
+  var ponte = { id: id, tecla: tecla, rato: rato, ponteiro: ponteiro, pausar: pausar, acordar: acordar, soltar: soltar, vibrar: vibrar, pads: function () { return pads.map(function (p, i) { return ligados[i] ? p : null; }); }, estadoPad: estadoPad, mira: function (x, y, on) { if (aj.mira) aj.mira(x, y, on); }, botao: function (n, sim, j) { if (typeof window.__botao === 'function' && window.__botao(n, sim, j)) return true; return aj.botao && !j ? aj.botao(n, sim) : false; }, temMira: !!aj.mira, estaPausado: function () { return pausado; }, semSom: function () { return !pausado && ctxs.some(function (c) { return c.state !== 'running' && c.state !== 'closed'; }); } };
   window.__ponte = ponte;
 
   // ---- toque dentro do jogo tambem acorda o som; links de fora abrem em outra aba

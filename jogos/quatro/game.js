@@ -14,7 +14,10 @@
   const CELL = Math.min(W / COLS, H / ROWS);
   const OX = (W - CELL * COLS) / 2, OY = (H - CELL * ROWS) / 2;
 
-  let board, current, over, winLine;
+  let board, current, over, winLine, pecas, partida = 0;
+  const mesa = Mesa({ depois: newBtn, dupla: true, aoMudarModo: () => newGame(), conquistas: Mesa.basicas('no quatro em linha', true).concat([
+    ['dificil', 'Mestre das fichas', 'Vença no nível Difícil.', Mesa.so((c, p) => p.quem === 1 && p.nivel === 2)],
+    ['rapida', 'Vitória relâmpago', 'Vença o computador usando no máximo 7 peças.', Mesa.so((c, p) => p.quem === 1 && p.pecas <= 7)]]) });
 
   function emptyBoard() {
     return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
@@ -66,15 +69,23 @@
     return s;
   }
 
+  // erra: de quantas em quantas jogadas ele solta em qualquer coluna; fundo: jogadas a frente; ms: tempo para pensar
+  const NIVEIS = [{ erra: .35, fundo: 1, ms: 200 }, { erra: 0, fundo: 4, ms: 400 }, { erra: 0, fundo: 12, ms: 700 }];
   function aiMove() {
-    const ord = [3, 2, 4, 1, 5, 0, 6], solta = (b, c, p) => { for (let r = ROWS - 1; r >= 0; r--) if (!b[r][c]) { b[r][c] = p; return r; } return -1; };
+    const nv = NIVEIS[mesa.nivel()], ord = [3, 2, 4, 1, 5, 0, 6], solta = (b, c, p) => { for (let r = ROWS - 1; r >= 0; r--) if (!b[r][c]) { b[r][c] = p; return r; } return -1; };
+    const ate = performance.now() + nv.ms, livres = ord.filter((c) => dropRow(c) >= 0);
+    if (Math.random() < nv.erra) return livres[Math.floor(Math.random() * livres.length)];
     const busca = (b, p, prof, alfa, beta) => {
-      let jogou = false;
+      if (performance.now() > ate) throw 0; let jogou = false;
       for (const c of ord) { const r = solta(b, c, p); if (r < 0) continue; jogou = true; const v = wins(b, p) ? 1000 + prof : prof <= 1 ? evaluate(b, p) : -busca(b, 3 - p, prof - 1, -beta, -alfa); b[r][c] = 0; if (v > alfa) alfa = v; if (alfa >= beta) break; }
       return jogou ? alfa : 0;
     };
-    let best = -Infinity, bestCol = ord.find((c) => dropRow(c) >= 0); const b = board.map(row => row.slice());
-    for (const c of ord) { const r = solta(b, c, 2); if (r < 0) continue; const v = wins(b, 2) ? 5000 : -busca(b, 1, 4, -Infinity, Infinity); b[r][c] = 0; if (v > best) { best = v; bestCol = c; } }
+    let bestCol = livres[0];
+    try { for (let prof = 1; prof <= nv.fundo; prof++) {   // pensa cada vez mais longe; se o tempo acaba, fica com a ultima conta inteira
+      let best = -Infinity, col = bestCol; const b = board.map(row => row.slice());
+      for (const c of [bestCol].concat(livres.filter((x) => x !== bestCol))) { const r = solta(b, c, 2), v = wins(b, 2) ? 5000 : -busca(b, 1, prof, -Infinity, -best); b[r][c] = 0; if (v > best) { best = v; col = c; } }
+      bestCol = col; if (best >= 1000) break;
+    } } catch (e) { if (e !== 0) throw e; }
     return bestCol;
   }
 
@@ -85,34 +96,37 @@
     return true;
   }
 
+  // solta a peca e diz se a partida acabou
+  function jogou(col, p) {
+    play(col, p); pecas[p]++; winLine = wins(board, p);
+    if (!winLine && !full(board)) return false;
+    over = true;
+    if (!winLine) { messageEl.textContent = 'Empate!'; statusEl.textContent = 'Empate'; }
+    else if (mesa.dupla()) { messageEl.textContent = (p === 1 ? 'O vermelho' : 'O amarelo') + ' venceu! 🎉'; statusEl.textContent = 'Fim'; }
+    else { messageEl.textContent = p === 1 ? 'Você venceu! 🎉' : 'O computador venceu!'; statusEl.textContent = p === 1 ? 'Venceu' : 'Perdeu'; }
+    draw(); mesa.acabou(winLine ? p : 0, { pecas: pecas[p] }); return true;
+  }
+
+  function vezDe(p) {
+    current = p;
+    if (mesa.dupla()) { statusEl.textContent = p === 1 ? 'Vermelho' : 'Amarelo'; messageEl.textContent = p === 1 ? 'Vez do vermelho.' : 'Vez do amarelo.'; }
+    else { statusEl.textContent = p === 1 ? 'Sua vez' : 'Pensando…'; messageEl.textContent = p === 1 ? 'Sua vez, vermelho!' : 'O computador está pensando.'; }
+    draw();
+  }
+
   function cellFromEvent(e) {
-    if (over || current !== 1) return;
+    if (over || (current !== 1 && !mesa.dupla())) return;
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (W / rect.width);
     const col = Math.floor((x - OX) / CELL);
     if (col < 0 || col >= COLS) return;
     if (dropRow(col) < 0) return;
-    play(col, 1);
-    const w = wins(board, 1);
-    if (w) { over = true; winLine = w; messageEl.textContent = 'Você venceu! 🎉'; statusEl.textContent = 'Venceu'; draw(); return; }
-    if (full(board)) { over = true; messageEl.textContent = 'Empate!'; statusEl.textContent = 'Empate'; draw(); return; }
-    current = 2;
-    statusEl.textContent = 'Pensando…';
-    draw();
-    setTimeout(aiTurn, 350);
+    if (jogou(col, current)) return;
+    vezDe(3 - current);
+    if (!mesa.dupla()) { const esta = partida; setTimeout(() => { if (esta === partida) aiTurn(); }, 350); }
   }
 
-  function aiTurn() {
-    if (over) return;
-    const col = aiMove();
-    play(col, 2);
-    const w = wins(board, 2);
-    if (w) { over = true; winLine = w; messageEl.textContent = 'O computador venceu!'; statusEl.textContent = 'Perdeu'; draw(); return; }
-    if (full(board)) { over = true; messageEl.textContent = 'Empate!'; statusEl.textContent = 'Empate'; draw(); return; }
-    current = 1;
-    statusEl.textContent = 'Sua vez';
-    draw();
-  }
+  function aiTurn() { if (!over && !jogou(aiMove(), 2)) vezDe(1); }
 
   function draw() {
     ctx.fillStyle = '#0a0c1d';
@@ -158,10 +172,9 @@
 
   function newGame() {
     board = emptyBoard();
-    current = 1; over = false; winLine = null;
-    statusEl.textContent = 'Sua vez';
-    messageEl.textContent = 'Sua vez, vermelho!';
-    draw();
+    over = false; winLine = null; pecas = [0, 0, 0]; partida++; mesa.comecou();
+    youEl.previousElementSibling.textContent = mesa.dupla() ? 'Jogador 1' : 'Você'; aiEl.previousElementSibling.textContent = mesa.dupla() ? 'Jogador 2' : 'Computador';
+    vezDe(1);
   }
 
   canvas.addEventListener('click', cellFromEvent);

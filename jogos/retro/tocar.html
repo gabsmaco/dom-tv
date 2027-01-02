@@ -28,31 +28,81 @@ label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;
   function trazer(u) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.body.appendChild(s); }); }
   function falhou(t) { $('falha').textContent = t; $('falha').hidden = false; }
   function abrir(nome, sis, dados, prefixo) {   // dados: endereco do jogo ou os bytes dele
-    atual = SIS[sis]; chave = (prefixo || '') + nome; $('meus').hidden = true;
-    try { if (window.parent !== window) window.parent.postMessage({ domtvJogo: 'sistema', ctl: atual.ctl, nome: nome }, '*'); } catch (e) {}
+    atual = SIS[sis]; sistema = sis; chave = (prefixo || '') + nome; $('meus').hidden = true;
+    try { if (window.parent !== window) window.parent.postMessage({ domtvJogo: 'sistema', ctl: atual.ctl, nome: nome, dois: !!atual.nucleo && sis !== 'gba' }, '*'); } catch (e) {}
     if (!atual.nucleo) {
       var b = typeof dados === 'string' ? fetch(dados).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (x) { return new Uint8Array(x); }) : Promise.resolve(dados);
-      Promise.all([b, trazer('gb/binjgb.js').then(function () { return trazer('gb.js'); })]).then(function (r) { return window.GameBoy.abrir($('emu'), r[0], chave); }).catch(function (e) { console.warn(e); falhou(e && e.message === 'arquivo' ? 'Este arquivo não é um jogo de Game Boy.' : 'Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
+      Promise.all([b, trazer('gb/binjgb.js').then(function () { return trazer('gb.js'); })]).then(function (r) { return window.GameBoy.abrir($('emu'), r[0], chave); }).then(comecar).catch(function (e) { console.warn(e); falhou(e && e.message === 'arquivo' ? 'Este arquivo não é um jogo de Game Boy.' : 'Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
       return;
     }
-    var w = window; w.EJS_player = '#emu'; w.EJS_core = atual.nucleo; w.EJS_gameUrl = new File([dados], nome + '.' + atual.ext[0]); w.EJS_gameName = chave; w.EJS_gameID = 1; w.EJS_pathtodata = 'dados/'; w.EJS_startOnLoaded = true; w.EJS_language = 'pt-BR'; w.EJS_color = '#7048E8'; w.EJS_backgroundColor = '#000'; w.EJS_threads = false; w.EJS_volume = .8;
+    var w = window; w.EJS_player = '#emu'; w.EJS_core = atual.nucleo; w.EJS_gameUrl = new File([dados], nome + '.' + atual.ext[0]); w.EJS_gameName = chave; w.EJS_gameID = 1; w.EJS_pathtodata = 'dados/'; w.EJS_startOnLoaded = true; w.EJS_onGameStart = comecar; w.EJS_language = 'pt-BR'; w.EJS_color = '#7048E8'; w.EJS_backgroundColor = '#000'; w.EJS_threads = false; w.EJS_volume = .8;
     w.EJS_defaultOptions = { 'virtual-gamepad': 'disabled', 'save-state-location': 'browser' }; w.EJS_Buttons = { gamepad: false, cheat: false, netplay: false, contextMenu: false, screenRecord: false, exitEmulation: false, fullscreen: false, cacheManager: false, rightClick: false, screenshot: false };
     trazer('fflate.js').then(function () { return trazer('dados/loader.js'); }).catch(function () { falhou('Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
   }
-  window.__botao = function (n, sim) {
-    if (!atual) return false; if (!atual.nucleo) { if (window.GameBoy) window.GameBoy.botao(n, sim); return true; }
-    var i = n in DIR ? DIR[n] : atual.idx[n], g = window.EJS_emulator && window.EJS_emulator.gameManager; if (i !== undefined && g && g.functions) try { g.functions.simulateInput(0, i, sim ? 1 : 0); } catch (e) {} return true;
+  window.__botao = function (n, sim, jogador) {
+    if (!atual) return false; if (!atual.nucleo) { if (window.GameBoy && !jogador) window.GameBoy.botao(n, sim); return true; }
+    var i = n in DIR ? DIR[n] : atual.idx[n], g = window.EJS_emulator && window.EJS_emulator.gameManager; if (i !== undefined && g && g.functions) try { g.functions.simulateInput(jogador ? 1 : 0, i, sim ? 1 : 0); } catch (e) {} return true;
   };
+  // ---- pontos salvos: tres espacos, mais o que fica guardado sozinho ao parar. Cada um tem data e foto da tela
+  var ESPACOS = [1, 2, 3], sistema = '', ultimaVez = null, perguntando = false, seguiu = false, comecou = 0, naTela = null, retrato = null;
+  var lugar = function (n) { return [chave, sistema, n].join('|'); }, pegar = function (k) { return banco('pontos', function (s) { return s.get(k); }); }, pronto = function () { var G = window.GameBoy, E = window.EJS_emulator; return !!(G && G.pronto() || E && E.gameManager && E.started); };
+  var nomeVelho = function () { return window.EJS_emulator.getBaseFileName() + '.state'; };   // ate a 5.1 havia um ponto so, sem data: ele aparece no espaco 1
+  function velho() { return (atual.nucleo ? Promise.resolve(window.EJS_emulator.storage.states.get(nomeVelho())).then(function (d) { return d && { dados: d }; }) : pegar(chave)).catch(function () { return null; }); }
+  function tirarVelho() { try { if (atual.nucleo) Promise.resolve(window.EJS_emulator.storage.states.remove(nomeVelho())).catch(function () {}); else banco('pontos', function (s) { return s.delete(chave); }).catch(function () {}); } catch (e) {} }
+  function espacos() { return Promise.all(ESPACOS.map(function (n) { return pegar(lugar(n)); })).then(function (l) { return l[0] ? l : velho().then(function (v) { l[0] = v; return l; }); }); }
+  function capturar() { return atual.nucleo ? { dados: window.EJS_emulator.gameManager.getState(), foto: recortar(retrato) } : { dados: window.GameBoy.ponto(), foto: window.GameBoy.foto ? window.GameBoy.foto() : '' }; }
+  function gravar(n, p) { return banco('pontos', function (s) { return s.put({ nome: lugar(n), dados: p.dados, foto: p.foto, quando: new Date().getTime() }); }); }   // Date.now nao serve: a ponte desconta o tempo em pausa
+  function voltarPara(x, ok) { if (!atual.nucleo) { if (!window.GameBoy.porPonto(x.dados)) return 'Este ponto não abriu. Tente outro.'; } else window.EJS_emulator.gameManager.loadState(new Uint8Array(x.dados)); seguiu = true; return ok; }
+  function quando(t) {
+    if (!t) return 'Salvo antes, sem data'; var d = new Date(t), h = new Date(), o = new Date(h.getFullYear(), h.getMonth(), h.getDate() - 1), dia = d.toDateString() === h.toDateString() ? 'Hoje' : d.toDateString() === o.toDateString() ? 'Ontem' : d.toLocaleDateString('pt-BR');
+    return dia + ', ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  // a imagem do EmulatorJS some logo depois de desenhada: uma copia pequena por segundo, no mesmo quadro
+  function fotografar(vez) {
+    requestAnimationFrame(function () {
+      var c = window.EJS_emulator && window.EJS_emulator.canvas; if (!c || !c.width) return; var m = document.createElement('canvas'); m.width = 240; m.height = Math.max(1, Math.round(240 * c.height / c.width));
+      var x = m.getContext('2d'); x.drawImage(c, 0, 0, m.width, m.height); if (x.getImageData(m.width >> 1, m.height >> 1, 1, 1).data[3]) retrato = m; else if (vez < 10) fotografar(vez + 1);
+    });
+  }
+  function recortar(m) {   // tira as faixas pretas em volta do jogo
+    if (!m) return ''; var W = m.width, H = m.height, d = m.getContext('2d').getImageData(0, 0, W, H).data, a = W, b = H, c = -1, e = -1;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var i = (y * W + x) * 4; if (d[i] + d[i + 1] + d[i + 2] > 30) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > e) e = y; } }
+    if (c - a < 40 || e - b < 40) { a = b = 0; c = W - 1; e = H - 1; } var r = document.createElement('canvas'); r.width = c - a + 1; r.height = e - b + 1; r.getContext('2d').drawImage(m, -a, -b); return r.toDataURL('image/jpeg', .8);
+  }
+  // chamado pelo tocador logo antes de cada pausa. So se sai do jogo pela pausa, entao aqui ele fica guardado
+  window.__aoPausar = function () {
+    naTela = null; if (!pronto()) return; if (!atual.nucleo) window.GameBoy.guardar(); else try { window.EJS_emulator.gameManager.saveSaveFiles(); } catch (e) {}
+    try { naTela = capturar(); } catch (e) { console.warn(e); return; }
+    if (perguntando || (!seguiu && performance.now() - comecou < 10000)) return;   // abriu e ja saiu: nao apaga o que estava guardado
+    window.__guardando = gravar('auto', naTela).catch(function (e) { console.warn(e); });
+  };
+  function comecar() {   // o jogo abriu: se ha algo guardado da ultima vez, pergunta
+    comecou = performance.now(); if (atual.nucleo) setInterval(function () { fotografar(0); }, 1000); perguntando = true;
+    pegar(lugar('auto')).catch(function () { return null; }).then(function (x) {
+      ultimaVez = x; if (!x || (j !== 'meu' && q.get('novo') === '1') || window.parent === window) { perguntando = false; return; }
+      window.__pergunta = { titulo: 'Continuar de onde parou?', itens: [{ nome: 'Continuar', sub: quando(x.quando), foto: x.foto, f: function () { perguntando = false; return voltarPara(x, 'Continuando de onde você parou'); } }, { nome: 'Começar do início', f: function () { perguntando = false; comecou = performance.now(); } }] };
+      window.parent.postMessage({ domtvJogo: 'pergunta' }, '*');
+    });
+  }
+  function telaSalvar() {
+    return espacos().then(function (l) {
+      return { titulo: 'Salvar em qual espaço?', itens: l.map(function (x, i) { return { nome: 'Espaço ' + (i + 1), sub: x ? quando(x.quando) : 'Vazio', foto: x && x.foto, vazio: !x, confirma: x ? 'Toque de novo para salvar por cima' : '', f: function () {
+        if (!naTela) throw 0; return gravar(i + 1, naTela).then(function () { if (!i) tirarVelho(); return 'Salvo no espaço ' + (i + 1); }, function (e) { if (e && e.name === 'QuotaExceededError') return 'Sem espaço livre neste aparelho'; throw e; });
+      } }; }) };
+    });
+  }
+  function telaVoltar() {
+    return espacos().then(function (l) {
+      var r = []; l.forEach(function (x, i) { if (x) r.push({ nome: 'Espaço ' + (i + 1), sub: quando(x.quando), foto: x.foto, f: function () { return voltarPara(x, 'Voltei ao espaço ' + (i + 1)); } }); });
+      if (ultimaVez) r.push({ nome: 'Da última vez', sub: quando(ultimaVez.quando), foto: ultimaVez.foto, f: function () { return voltarPara(ultimaVez, 'Voltei para onde você parou'); } });
+      return { titulo: 'Voltar a qual ponto?', texto: r.length ? '' : 'Ainda não há ponto salvo neste jogo.', itens: r };
+    });
+  }
   window.__extras = function () {
-    var G = window.GameBoy, E = window.EJS_emulator;
-    if (G && G.pronto()) {
-      G.guardar(); var l = [{ nome: 'Salvar este ponto', f: function () { return banco('pontos', function (s) { return s.put({ nome: chave, dados: G.ponto() }); }).then(function () { return 'Ponto salvo neste aparelho'; }); } },
-        { nome: 'Voltar ao ponto salvo', f: function () { return banco('pontos', function (s) { return s.get(chave); }).then(function (x) { return !x ? 'Ainda não há ponto salvo' : G.porPonto(x.dados) ? 'Voltei ao ponto salvo' : 'Não deu certo. Tente de novo.'; }); } },
-        { nome: 'Voltar 10 segundos', f: function () { return G.voltarTempo(10) ? 'Voltei 10 segundos' : 'Ainda não dá para voltar'; } }];
-      if (!G.colorido()) l.push({ nome: 'Trocar as cores', f: function () { return 'Cores: ' + G.trocarCor(); } }); return l;
-    }
-    if (!E || !E.gameManager || !E.started) return []; var n = function () { return E.getBaseFileName() + '.state'; };
-    return [{ nome: 'Salvar este ponto', f: function () { return Promise.resolve(E.storage.states.put(n(), E.gameManager.getState())).then(function () { return 'Ponto salvo neste aparelho'; }); } }, { nome: 'Voltar ao ponto salvo', f: function () { return E.storage.states.get(n()).then(function (e) { if (!e) return 'Ainda não há ponto salvo'; E.gameManager.loadState(e); return 'Voltei ao ponto salvo'; }); } }];
+    if (!pronto()) return []; var G = window.GameBoy, l = [{ nome: 'Salvar este ponto', tela: telaSalvar }, { nome: 'Voltar a um ponto salvo', tela: telaVoltar }];
+    if (atual.nucleo) return l;
+    l.push({ nome: 'Voltar 10 segundos', f: function () { return G.voltarTempo(10) ? 'Voltei 10 segundos' : 'Ainda não dá para voltar'; } });
+    if (!G.colorido()) l.push({ nome: 'Trocar as cores', f: function () { return 'Cores: ' + G.trocarCor(); } }); return l;
   };
   // o iPhone so deixa o som tocar depois de um toque, e sem o som o emulador espera parado
   setInterval(function () { var E = window.EJS_emulator, p = window.__ponte; $('toca').hidden = !(E && E.started && p && p.semSom()); }, 250);

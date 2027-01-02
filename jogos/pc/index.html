@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#06070B">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Jogos do PC">
+<link rel="icon" href="../../icone.png"><link rel="apple-touch-icon" href="../../icone.png">
+<title>Jogos do PC</title>
+<link rel="stylesheet" href="pc.css">
+</head>
+<body>
+<header>
+  <h1>Jogos do PC</h1>
+  <button id="bSinal" class="sinal" data-nivel="nada"><i aria-hidden="true"><b></b><b></b><b></b></i><span id="tSinal" role="status">PC não configurado</span></button>
+  <button id="bOpcoes" class="btn">Opções</button>
+</header>
+
+<main>
+  <section id="vazio" class="vazio" hidden>
+    <h2>Jogue o que está no seu PC, aqui</h2>
+    <p>O jogo roda no PC e a imagem chega neste aparelho. Use controle Bluetooth ou a tela.</p>
+    <button class="btn claro" id="bPreparar">Preparar o PC</button>
+    <button class="btn" id="bTenho">Já preparei, colocar endereço</button>
+  </section>
+
+  <section id="destaque" class="destaque" hidden>
+    <div><p id="dRotulo"></p><h2 id="dNome"></h2><button class="btn claro" id="dJogar">Jogar</button></div>
+  </section>
+
+  <section id="biblioteca" hidden>
+    <h2>Seus jogos</h2>
+    <div id="grade" class="grade"></div>
+  </section>
+</main>
+
+<dialog id="dAbrindo" class="abrindo" aria-labelledby="aNome">
+  <i class="roda" aria-hidden="true"></i><h2 id="aNome"></h2><p id="aTexto" role="status"></p>
+  <div class="linha"><button class="btn claro" id="aTentar" hidden>Tentar de novo</button><button class="btn" id="aMesmo" hidden>Abrir mesmo assim</button><button class="btn" id="aCancelar">Cancelar</button></div>
+</dialog>
+
+<dialog id="dEndereco" aria-labelledby="eT"><form id="fEndereco" novalidate>
+  <h2 id="eT">Endereço do PC</h2>
+  <label for="eUrl">Endereço que o programa mostra no PC</label>
+  <input id="eUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://192.168.0.10">
+  <p class="erro" id="eErro" role="alert"></p>
+  <div class="linha"><button class="btn claro">Salvar</button><button type="button" class="btn" data-fechar>Cancelar</button></div>
+</form></dialog>
+
+<dialog id="dJogo" aria-labelledby="jT"><form id="fJogo" novalidate>
+  <h2 id="jT">Adicionar jogo</h2>
+  <label for="jNome">Nome do jogo</label><input id="jNome" maxlength="60" autocomplete="off">
+  <label for="jUrl">Link do jogo</label><input id="jUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <p class="fraco">Na página do PC, toque nos três pontos do computador e em Criar app na tela inicial. Escolha o jogo, toque em Criar e copie o endereço do navegador.</p>
+  <label for="jSteam">Link do jogo na Steam, para a capa (opcional)</label><input id="jSteam" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <p class="erro" id="jErro" role="alert"></p>
+  <div class="linha"><button class="btn claro">Salvar</button><button type="button" class="btn" data-fechar>Cancelar</button></div>
+  <button type="button" class="btn perigo" id="jTirar" hidden>Tirar da lista</button>
+</form></dialog>
+
+<dialog id="dOpcoes" aria-labelledby="oT">
+  <h2 id="oT">Opções</h2>
+  <button class="btn" id="oBiblioteca">Abrir a página do PC</button>
+  <button class="btn" id="oEndereco">Trocar endereço do PC</button>
+  <button class="btn" id="oPassar">Copiar link para outro aparelho</button>
+  <button class="btn" id="oPreparar">Como preparar o PC</button>
+  <button class="btn claro" data-fechar>Fechar</button>
+</dialog>
+
+<dialog id="dReceber" aria-labelledby="rT">
+  <h2 id="rT">Usar os jogos deste link?</h2>
+  <p id="rTexto"></p><p class="fraco">Aceite só se foi você quem criou o link. Ele substitui a lista deste aparelho.</p>
+  <div class="linha"><button class="btn claro" id="rSim">Usar</button><button class="btn" data-fechar>Não usar</button></div>
+</dialog>
+
+<dialog id="dPreparar" class="largo" aria-labelledby="pT">
+  <h2 id="pT">Preparar o PC</h2>
+  <p>Você faz isto uma vez, em um PC com Windows 10 ou 11.</p>
+  <ol>
+    <li><b>Instale o Moonlight-Web.</b> <a href="https://github.com/linckosz/moonlight-web/releases/latest" target="_blank" rel="noopener">Abra a página do programa</a> no PC e baixe o arquivo que termina em <code>win-x64.exe</code>.</li>
+    <li><b>Gere um PIN.</b> Perto do relógio do Windows, clique com o botão direito no ícone do programa, abra Server Settings e gere o PIN de acesso. Cada aparelho usa um PIN.</li>
+    <li><b>Coloque os jogos.</b> Na mesma tela, em Apps deste PC, adicione o nome e o caminho do jogo. A Steam já aparece sozinha.</li>
+    <li><b>Abra no celular</b>, no mesmo Wi-Fi, o endereço que o programa mostra, parecido com <code>https://192.168.0.10</code>. O navegador avisa sobre o certificado, que foi criado pelo seu PC. Confira se o endereço é o seu, continue e digite o PIN.</li>
+    <li><b>Volte aqui</b>, coloque o endereço e adicione os jogos.</li>
+  </ol>
+  <h2>Jogar fora de casa</h2>
+  <p>O jeito mais protegido é instalar o <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale</a> no PC e no celular, com a mesma conta. Ele cria uma rede só sua, sem abrir portas no roteador. Depois use o endereço do PC que o Tailscale mostra, que começa com <code>100.</code>, para adicionar os jogos.</p>
+  <p>O programa também tem um Link pela internet. Ele abre portas no seu roteador sozinho, e quem tiver o endereço e um PIN mexe no seu PC inteiro. Não passe nenhum dos dois.</p>
+  <p class="fraco">Para jogar, deixe o PC ligado e sem suspender. A imagem fica melhor com o PC no cabo de rede e o celular no Wi-Fi de 5 GHz.</p>
+  <div class="linha"><button class="btn claro" id="pEndereco">Colocar o endereço</button><button class="btn" data-fechar>Fechar</button></div>
+</dialog>
+
+<div id="aviso" role="status"></div>
+<script src="pc.js"></script>
+</body>
+</html>

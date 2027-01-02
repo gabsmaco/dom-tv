@@ -51,16 +51,22 @@ button{background:#fff;color:#0B0D12;font-weight:800;margin-top:12px}
   function pedir(msg) { $("titulo").textContent = "Dom TV"; $("trancado").hidden = false; $("erro").textContent = msg || ""; }
   // A TV manda o celular para ca com o endereco dela: guarda, porque o final do endereco vai mudar.
   function daTv() { var m = /[#&]tv=([\d.]{7,15}:\d{2,5}~[\w-]{16})$/.exec(location.hash); if (m) try { sessionStorage.setItem("domtv.tv", m[1]); } catch (e) {} }
+  var espera = "";      // chave que ficou esperando a internet voltar
   async function abrir(k) {
-    daTv();
+    daTv(); espera = "";
     $("trancado").hidden = true; $("titulo").textContent = "Abrindo o Dom TV…";
-    var r, cru, claro;
+    var r, cru, claro, lento = setTimeout(function () { $("titulo").textContent = "A internet está lenta. Ainda estou tentando…"; }, 8000);
     try { r = await fetch("pagina.bin", { cache: "no-cache" }); if (!r.ok) throw 0; cru = new Uint8Array(await r.arrayBuffer()); }
-    catch (e) { return pedir("Não consegui baixar a página. Confira a internet e toque em Abrir."); }
+    catch (e) { espera = k; return pedir(navigator.onLine === false ? "Sem internet. Quando ela voltar, eu abro sozinho." : "Não consegui baixar a página. Confira a internet e toque em Abrir."); }
+    finally { clearTimeout(lento); }
     try {
       var c = await crypto.subtle.importKey("raw", bytes(k), "AES-GCM", false, ["decrypt"]);
       claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: cru.subarray(0, 12) }, c, cru.subarray(12));
-    } catch (e) { if (lembrada() === k) lembrar(""); return pedir("Esse link não confere. Use o link completo."); }
+    } catch (e) {
+      // A copia guardada no aparelho pode ser mais velha que o link: isso nao quer dizer que o link esta errado.
+      if (r.headers.get("x-domtv-copia")) { espera = k; return pedir("A página guardada neste aparelho é antiga. Ligue a internet e toque em Abrir."); }
+      if (lembrada() === k) lembrar(""); return pedir("Esse link não confere. Use o link completo.");
+    }
     var html;
     try { html = await new Response(new Blob([claro]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
     catch (e) { return pedir("Este navegador é antigo demais para abrir a página."); }
@@ -73,9 +79,14 @@ button{background:#fff;color:#0B0D12;font-weight:800;margin-top:12px}
     e.preventDefault(); var k = achar($("link").value) || (!$("link").value.trim() && (achar(location.hash) || lembrada()));
     k ? abrir(k) : pedir("Falta a parte do link depois de #k=.");
   });
+  addEventListener("offline", function () { if (!$("trancado").hidden) $("erro").textContent = "Sem internet. Confira o Wi-Fi ou os dados do celular."; });
+  addEventListener("online", function () { if ($("trancado").hidden) return; $("erro").textContent = ""; if (espera && !$("link").value.trim()) abrir(espera); });
   // Link completo aberto na mesma aba em que a pagina ja estava: so muda o final do endereco.
   addEventListener("hashchange", function () { var n = achar(location.hash); if (n && !$("trancado").hidden) abrir(n); });
-  var k = achar(location.hash) || lembrada();
+  var k = achar(location.hash) || lembrada(), temLogin = false;
+  // Quem entrou com login e senha volta pela tela de login, que ja lembra a pessoa.
+  try { temLogin = !!JSON.parse(localStorage.getItem("domtv_conta")).kek; } catch (e) {}
+  if (!k && temLogin) return location.replace("entrar.html" + location.hash);
   k ? abrir(k) : pedir("");
 })();
 </script>
