@@ -4,3 +4,5 @@ Licenca: GPL-3.0
 Original: https://github.com/linkingtechnologies/libre-arcade/tree/main/grugnetto-go
 
 Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.
+
+Limpeza de janeiro de 2027: sairam sons e figuras que o jogo nao usava, e as 4 musicas (bgm-world1 a 4) foram comprimidas para cerca de 80 kbps. Os autores e as licencas das musicas estao em resources.js.
