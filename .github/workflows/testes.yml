@@ -1,0 +1,35 @@
+name: Testes do Dom TV
+# Roda em cada pull request, antes de ir ao ar, e de novo quando a main muda.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  arquivos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versão já publicada, para comparar
+        run: git fetch --depth=1 origin +main:refs/remotes/origin/main
+      - name: Conferir versão do app, logins, lista de jogos e segredos
+        run: python3 .github/testes/conferir.py
+  navegador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar o navegador
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps --only-shell chromium
+      - name: Abrir o login e cada jogo
+        run: node .github/testes/abrir.mjs
