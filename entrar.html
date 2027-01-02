@@ -29,6 +29,19 @@ input:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px soli
 button{background:#fff;color:#0B0D12;font-weight:800;margin-top:14px}button:disabled{opacity:.6}
 button.fraco{background:none;color:#fff;border:2px solid #343A4B}
 .erro{color:#FFB3B3;margin:14px 0 0;min-height:1.45em}
+.campo{position:relative}
+.campo input{padding-right:104px}
+.campo input::-ms-reveal{display:none}
+.campo button{position:absolute;right:0;top:0;width:auto;margin:0;padding:0 16px;background:none;color:#FFD60A;font-size:15px}
+a.zap{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;padding:0 16px;background:#25D366;color:#06070B;font-weight:800;text-decoration:none;margin-top:14px}
+a.zap:focus-visible{outline:3px solid #FFD60A;outline-offset:2px}
+.forca{text-align:left;margin-top:8px}
+.forca div{height:6px;border-radius:3px;background:#343A4B;overflow:hidden}
+.forca i{display:block;height:100%;width:0;background:#FF6B6B;transition:width .2s}
+.forca[data-nivel="2"] i{background:#FFD60A}
+.forca[data-nivel="3"] i{background:#4ADE80}
+.forca p{margin:6px 0 0;font-size:15px}
+@media (prefers-reduced-motion:reduce){.forca i{transition:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -38,22 +51,24 @@ button.fraco{background:none;color:#fff;border:2px solid #343A4B}
 <h1 id="titulo">Abrindo o Dom TV…</h1>
 <form id="entrar" hidden>
 <label for="l1">Login</label><input id="l1" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
-<label for="s1">Senha</label><input id="s1" type="password" autocomplete="current-password">
+<label for="s1">Senha</label><div class="campo"><input id="s1" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" aria-label="Mostrar senha">Mostrar</button></div>
 <button id="b1">Entrar</button><p class="erro" id="e1" role="alert"></p>
 <button type="button" class="fraco" id="ir">Primeiro acesso: criar senha</button>
 </form>
 <form id="criar" hidden>
 <p>Crie sua senha. Depois aparece um código para mandar ao dono do Dom TV, que libera o acesso.</p>
 <label for="l2">Login</label><input id="l2" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
-<label for="s2">Senha nova (10 letras ou números, no mínimo)</label><input id="s2" type="password" autocomplete="new-password">
-<label for="s3">Repita a senha</label><input id="s3" type="password" autocomplete="new-password">
+<label for="s2">Senha nova (10 letras ou números, no mínimo)</label><div class="campo"><input id="s2" type="password" autocomplete="new-password" aria-describedby="forcatexto" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" aria-label="Mostrar senha">Mostrar</button></div>
+<div class="forca" id="forca" hidden><div><i id="barra"></i></div><p id="forcatexto" role="status"></p></div>
+<label for="s3">Repita a senha</label><div class="campo"><input id="s3" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" aria-label="Mostrar senha">Mostrar</button></div>
 <button id="b2">Criar código</button><p class="erro" id="e2" role="alert"></p>
 <button type="button" class="fraco" id="volta">Já tenho acesso</button>
 </form>
 <div id="codigo" hidden>
-<p>Mande este código ao dono do Dom TV. Ele não mostra a sua senha.</p>
+<p>Mande este código ao dono do Dom TV. Ele não mostra a sua senha. No WhatsApp, escolha a conversa com o dono e toque em enviar.</p>
 <textarea id="cod" readonly aria-label="Código de acesso"></textarea>
-<button id="copiar">Copiar código</button><p class="erro" id="e3" role="status"></p>
+<a class="zap" id="zap" target="_blank" rel="noopener noreferrer">Enviar código no WhatsApp</a>
+<button class="fraco" id="copiar">Copiar código</button><p class="erro" id="e3" role="status"></p>
 <button class="fraco" id="pronto">Já liberaram: entrar</button>
 </div>
 </main>
@@ -72,6 +87,29 @@ button.fraco{background:none;color:#fff;border:2px solid #343A4B}
   async function derivar(senha, sal, voltas) { var m = await crypto.subtle.importKey("raw", te.encode(limpa(senha)), "PBKDF2", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: sal, iterations: voltas, hash: "SHA-256" }, m, 256)); }
   async function destrancar(t, k) { var c = await crypto.subtle.importKey("raw", k, "AES-GCM", false, ["decrypt"]); return crypto.subtle.decrypt({ name: "AES-GCM", iv: t.subarray(0, 12) }, c, t.subarray(12)); }
   async function logins() { var r = await fetch("logins.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0; var l = await r.json(); l.hora = Math.max(Date.now(), Date.parse(r.headers.get("date") || "") || 0); return l; }
+  function mostrar(campo, sim) { var b = campo.nextElementSibling; campo.type = sim ? "text" : "password"; b.textContent = sim ? "Ocultar" : "Mostrar"; b.setAttribute("aria-label", sim ? "Ocultar senha" : "Mostrar senha"); }
+  function esconder() { ["s1", "s2", "s3"].forEach(function (x) { mostrar($(x), false); }); }
+  // 1 fraca, 2 razoavel, 3 boa. Conta so o que e dificil de adivinhar: palavra comum, ano, repeticao e sequencia valem pouco
+  var FILAS = ["abcdefghijklmnopqrstuvwxyz", "01234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  function vizinhas(a, b) { return FILAS.some(function (f) { return f.indexOf(a + b) >= 0 || f.indexOf(b + a) >= 0; }); }
+  function forca(senha, login) {
+    var s = senha.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), pontos = 0, i, j, n, num;
+    if (login.length > 2) s = s.split(login).join("\n");
+    s = s.replace(/senha|password|domtv|dom tv|iptv|brasil|flamengo|corinthians|palmeiras|santos|gremio|vasco|futebol|familia|jesus|deus|amor|1q2w3e4r|(19|20)\d\d/g, "\n").replace(/(.+?)\1{2,}|(.{3,}?)\2+/g, "$1$2");
+    for (i = 0; i < s.length; i = j) {
+      for (j = i + 1; j < s.length && vizinhas(s[j - 1], s[j]); j++);
+      n = j - i; num = /\d/.test(s[i]); pontos += (n >= (num ? 3 : 4) ? 1 : n) * (num ? .6 : 1);
+    }
+    // numero, simbolo ou maiuscula no meio ajuda; so no comeco ou no fim quase nao muda
+    [/[a-z].*\d.*[a-z]/i, /[a-z\d].*[^a-z\d\s].*[a-z\d]/i, /[^A-Z\s].*[A-Z]/].forEach(function (x) { if (x.test(senha)) pontos += 1.7; });
+    return pontos <= 9 ? 1 : pontos < 13.5 ? 2 : 3;
+  }
+  function medir() {
+    var s = limpa($("s2").value), falta = 10 - s.length, n = falta > 0 ? 1 : forca(s, $("l2").value.trim().toLowerCase());
+    var t = falta > 0 ? (falta > 1 ? "Faltam " + falta + " letras ou números." : "Falta 1 letra ou número.") : ["", "Senha fraca: fácil de adivinhar. Tente juntar três ou quatro palavras que não combinam.", "Senha razoável. Mais uma palavra deixa melhor.", "Senha boa."][n];
+    $("forca").hidden = !s; $("forca").dataset.nivel = n; $("barra").style.width = (falta > 0 ? s.length * 3 : [0, 33, 66, 100][n]) + "%";
+    if ($("forcatexto").textContent !== t) $("forcatexto").textContent = t;
+  }
   // devolve o motivo de nao abrir, ou nada quando a pagina abriu
   async function abrir(nome, senha, kek) {
     var l, e, x, k, cru, html;
@@ -87,15 +125,20 @@ button.fraco{background:none;color:#fff;border:2px solid #343A4B}
     document.open(); document.write(html); document.close();
     return "";
   }
+  document.querySelectorAll(".campo button").forEach(function (b) {
+    b.onmousedown = function (ev) { ev.preventDefault(); }; // nao fecha o teclado do celular
+    b.onclick = function () { var c = b.previousElementSibling; mostrar(c, c.type === "password"); };
+  });
+  $("s2").addEventListener("input", medir); $("l2").addEventListener("input", medir);
   $("entrar").addEventListener("submit", async function (ev) {
-    ev.preventDefault(); var n = $("l1").value.trim().toLowerCase(), s = $("s1").value;
+    ev.preventDefault(); esconder(); var n = $("l1").value.trim().toLowerCase(), s = $("s1").value;
     if (!n || !s) { $("e1").textContent = "Escreva o login e a senha."; return; }
     $("b1").disabled = true; $("e1").textContent = ""; $("b1").textContent = "Entrando…";
     var m = await abrir(n, s); if (!m) return;
     $("b1").disabled = false; $("b1").textContent = "Entrar"; $("e1").textContent = m;
   });
   $("criar").addEventListener("submit", async function (ev) {
-    ev.preventDefault(); var n = $("l2").value.trim().toLowerCase(), s = limpa($("s2").value), e = "";
+    ev.preventDefault(); esconder(); var n = $("l2").value.trim().toLowerCase(), s = limpa($("s2").value), e = "";
     if (!/^[a-z0-9._-]{2,20}$/.test(n)) e = "O login usa de 2 a 20 letras sem acento, números, ponto ou traço.";
     else if (s.length < 10) e = "A senha precisa de pelo menos 10 letras ou números.";
     else if (s !== limpa($("s3").value)) e = "As duas senhas estão diferentes.";
@@ -105,7 +148,9 @@ button.fraco{background:none;color:#fff;border:2px solid #343A4B}
       var sal = crypto.getRandomValues(new Uint8Array(16)), k = await derivar(s, sal, VOLTAS), t = te.encode(n), b = new Uint8Array(48 + t.length); b.set(sal); b.set(k, 16); b.set(t, 48);
       var p = await crypto.subtle.importKey("spki", de64(DONO), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
       $("cod").value = "DOMTV1." + em64(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, p, b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-      $("l1").value = n; $("s2").value = $("s3").value = ""; ver("codigo", "Seu código");
+      $("l1").value = n; $("s2").value = $("s3").value = ""; medir();
+      $("zap").href = "https://wa.me/?text=" + encodeURIComponent($("cod").value); // so o codigo, para o dono copiar a mensagem inteira
+      ver("codigo", "Seu código");
     } catch (er) { $("e2").textContent = "Este navegador não conseguiu criar o código."; }
     $("b2").disabled = false;
   });
