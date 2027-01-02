@@ -2,6 +2,7 @@
 class entity_explosion_t extends entity_t {
 	_init() {
 		this._lifetime = 1;
+		window.__ponte && window.__ponte.vibrar(0.4, 160);
 	}
 
 	_update() {

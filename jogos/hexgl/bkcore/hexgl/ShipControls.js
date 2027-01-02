@@ -339,6 +339,7 @@ bkcore.hexgl.ShipControls.prototype.terminate = function()
 bkcore.hexgl.ShipControls.prototype.destroy = function()
 {
 	bkcore.Audio.play('destroyed');
+	if(window.__ponte) window.__ponte.vibrar(1, 500);
 	bkcore.Audio.stop('bg');
 	bkcore.Audio.stop('wind');
 
@@ -633,6 +634,7 @@ bkcore.hexgl.ShipControls.prototype.collisionCheck = function(dt)
 		// Shield
 		var sr = (this.getRealSpeed() / this.maxSpeed);
 		this.shield -= sr * sr * 0.8 * this.shieldDamage;
+		if(window.__ponte) window.__ponte.vibrar(0.3 + sr * 0.6, 140);
 
 		// Repulsion
 		this.repulsionVLeft.set(1,0,0);

@@ -29,7 +29,7 @@ label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;
   function falhou(t) { $('falha').textContent = t; $('falha').hidden = false; }
   function abrir(nome, sis, dados, prefixo) {   // dados: endereco do jogo ou os bytes dele
     atual = SIS[sis]; sistema = sis; chave = (prefixo || '') + nome; $('meus').hidden = true;
-    try { if (window.parent !== window) window.parent.postMessage({ domtvJogo: 'sistema', ctl: atual.ctl, nome: nome }, '*'); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ domtvJogo: 'sistema', ctl: atual.ctl, nome: nome, dois: !!atual.nucleo && sis !== 'gba' }, '*'); } catch (e) {}
     if (!atual.nucleo) {
       var b = typeof dados === 'string' ? fetch(dados).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (x) { return new Uint8Array(x); }) : Promise.resolve(dados);
       Promise.all([b, trazer('gb/binjgb.js').then(function () { return trazer('gb.js'); })]).then(function (r) { return window.GameBoy.abrir($('emu'), r[0], chave); }).then(comecar).catch(function (e) { console.warn(e); falhou(e && e.message === 'arquivo' ? 'Este arquivo não é um jogo de Game Boy.' : 'Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
@@ -39,9 +39,9 @@ label.b{background:#fff;color:#0A0C14}label.b input{position:absolute;opacity:0;
     w.EJS_defaultOptions = { 'virtual-gamepad': 'disabled', 'save-state-location': 'browser' }; w.EJS_Buttons = { gamepad: false, cheat: false, netplay: false, contextMenu: false, screenRecord: false, exitEmulation: false, fullscreen: false, cacheManager: false, rightClick: false, screenshot: false };
     trazer('fflate.js').then(function () { return trazer('dados/loader.js'); }).catch(function () { falhou('Não consegui abrir o jogo. Confira a internet e tente de novo.'); });
   }
-  window.__botao = function (n, sim) {
-    if (!atual) return false; if (!atual.nucleo) { if (window.GameBoy) window.GameBoy.botao(n, sim); return true; }
-    var i = n in DIR ? DIR[n] : atual.idx[n], g = window.EJS_emulator && window.EJS_emulator.gameManager; if (i !== undefined && g && g.functions) try { g.functions.simulateInput(0, i, sim ? 1 : 0); } catch (e) {} return true;
+  window.__botao = function (n, sim, jogador) {
+    if (!atual) return false; if (!atual.nucleo) { if (window.GameBoy && !jogador) window.GameBoy.botao(n, sim); return true; }
+    var i = n in DIR ? DIR[n] : atual.idx[n], g = window.EJS_emulator && window.EJS_emulator.gameManager; if (i !== undefined && g && g.functions) try { g.functions.simulateInput(jogador ? 1 : 0, i, sim ? 1 : 0); } catch (e) {} return true;
   };
   // ---- pontos salvos: tres espacos, mais o que fica guardado sozinho ao parar. Cada um tem data e foto da tela
   var ESPACOS = [1, 2, 3], sistema = '', ultimaVez = null, perguntando = false, seguiu = false, comecou = 0, naTela = null, retrato = null;

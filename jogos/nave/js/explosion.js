@@ -7,6 +7,7 @@ $.Explosion = function( opt ) {
 	}
 	this.tick = 0;
 	this.tickMax = 20;
+	if( window.__ponte ) { window.__ponte.vibrar( .35, 100 ); }
 	if( $.slow ) {
 		$.audio.play( 'explosionAlt' );
 	} else {

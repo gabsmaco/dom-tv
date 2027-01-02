@@ -168,6 +168,7 @@ $.Hero.prototype.update = function() {
 				$.rumble.level = 3;
 				if( Math.floor( $.tick ) % 5 == 0 ){
 					$.audio.play( 'takingDamage' );
+					if( window.__ponte ) { window.__ponte.vibrar( .8, 120 ); }
 				}
 			}
 		}		
