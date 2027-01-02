@@ -26,6 +26,12 @@
     Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return falso; } });
   } catch (e) {}
 
+  // ---- recorde: o jogo chama __recorde(valor, menorEhMelhor, chave) no fim da partida; a tela de inicio le (inicio.js)
+  window.__recorde = function (v, menor, chave) {
+    v = +v; chave = chave || 'recorde'; if (!isFinite(v) || v <= 0) return false;
+    try { var a = window.localStorage.getItem(chave); if (a !== null && (menor ? v >= +a : v <= +a)) return false; window.localStorage.setItem(chave, String(v)); return true; } catch (e) { return false; }
+  };
+
   // ---- som: guarda quem toca, para acordar no toque e calar na pausa
   var ctxs = [], midias = new Set(), calados = [], calou = [];
   ['AudioContext', 'webkitAudioContext'].forEach(function (n) {

@@ -306,6 +306,7 @@ export class CaphGame {
       if (ph.playCond) {
         this.playCondTime += dt;
         if (this.playCondTime > 2 * 1000) {
+          globalThis.__recorde?.(this.mapIndex + 1);   // Dom TV: desenhos resolvidos
           this.resetForLoad();
           this.mapsLoadNext();
         }

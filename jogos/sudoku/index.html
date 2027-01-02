@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sudoku</title>
   <link rel="stylesheet" href="style.css" />
-<link rel="stylesheet" href="../ajuste-labz.css"><script src="../ajuste-labz.js"></script></head>
+<link rel="stylesheet" href="../ajuste-labz.css"><script src="../ajuste-labz.js"></script><style>@media (orientation:landscape) and (max-height:600px){.hud{grid-template-columns:1fr 1fr 1fr!important}.stat-label{font-size:.58rem!important}}</style></head>
 <body>
   <main class="app">
     <header class="topbar">
@@ -29,6 +29,7 @@
       <button class="btn diff" data-d="medium">Médio</button>
       <button class="btn diff" data-d="hard">Difícil</button>
       <button class="btn" id="new">Novo</button>
+      <button class="btn" id="desafio">Desafio do dia</button>
     </footer>
     <footer class="controls" id="pad">
       <button class="btn num" data-n="1">1</button>
@@ -44,6 +45,7 @@
     </footer>
   </main>
 
+  <script src="../desafio.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

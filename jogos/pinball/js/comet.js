@@ -323,6 +323,7 @@ function showScores(){
   document.getElementById('backMenu').onclick=showMenu;
 }
 function showName(){
+  if(window.__recorde)window.__recorde(score);
   const existing=document.getElementById('playerName');
   if(overlay.classList.contains('show')&&existing&&typeof existing.value==='string')nameDraft=existing.value;
   hideTurnToast();
