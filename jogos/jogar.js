@@ -260,7 +260,18 @@
 
   // ---------- telas: inicio e pausa
   var folhaP = document.createElement('section'); folhaP.className = 'folha'; folhaP.id = 'pontos'; folhaP.hidden = true; folhaP.setAttribute('role', 'dialog'); folhaP.setAttribute('aria-modal', 'true'); folhaP.setAttribute('aria-labelledby', 'pNome'); folhaP.innerHTML = '<div class="cx"><h1 id="pNome"></h1><p id="pTexto"></p><div id="pLista"></div><button class="btn" id="pVoltar">Voltar</button></div>'; B.insertBefore(folhaP, $('aviso'));
-  var aberta = function () { return !$('arruma').hidden ? $('arruma') : !$('ajuda').hidden ? $('ajuda') : !$('inicio').hidden ? $('inicio') : !folhaP.hidden ? folhaP : !$('botoes').hidden ? $('botoes') : !$('menu').hidden ? $('menu') : null; };
+  // ---------- quem esta jogando: o recorde fica com o nome da pessoa (familia.js)
+  var folhaQ = document.createElement('section'), F = window.Familia; folhaQ.className = 'folha'; folhaQ.id = 'quem'; folhaQ.hidden = true; folhaQ.setAttribute('role', 'dialog'); folhaQ.setAttribute('aria-modal', 'true'); folhaQ.setAttribute('aria-labelledby', 'qNome'); folhaQ.innerHTML = '<div class="cx"><h1 id="qNome">Quem vai jogar?</h1><p class="fraco">O recorde fica com o nome de quem jogou. As partidas guardadas continuam de todos.</p><div id="qLista"></div><form id="qForma"><input id="qNovo" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Outro nome" placeholder="Outro nome"><button class="btn">Pôr</button></form><button class="btn" id="qVoltar">Voltar</button></div>'; B.insertBefore(folhaQ, $('aviso'));
+  function abrirQuem() {
+    var c = $('qLista'), e = F.estado(), cheio = e.n.length >= F.MAX; c.textContent = '';
+    var poe = function (txt, cls, f) { var b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = function () { try { f(); fecharQuem(); } catch (x) { avisar('Sem espaço livre neste aparelho'); } }; c.appendChild(b); };
+    e.n.forEach(function (n) { poe(n, n === e.q ? 'claro' : '', function () { F.escolher(n); }); });
+    if (e.n.length) poe('Sem nome', e.q ? '' : 'claro', function () { F.escolher(''); });
+    if (!cheio) ['Pai', 'Mãe', 'Filho', 'Filha', 'Avô', 'Avó'].forEach(function (n) { if (!F.achar(e.n, n)) poe('+ ' + n, 'novo', function () { F.criar(n); }); });
+    $('qForma').hidden = NA_TV || cheio; $('qNovo').value = ''; $('inicio').hidden = true; folhaQ.hidden = false; folhaQ.scrollTop = 0; var a = c.querySelector('.claro') || c.firstChild || $('qVoltar'); a.focus({ preventScroll: true }); if (!NA_TV && !temPad) a.blur();
+  }
+  function fecharQuem() { folhaQ.hidden = true; $('inicio').hidden = false; pintarInicio(); $('iQuem').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('iQuem').blur(); }
+  var aberta = function () { return !$('arruma').hidden ? $('arruma') : !$('ajuda').hidden ? $('ajuda') : !folhaQ.hidden ? folhaQ : !$('inicio').hidden ? $('inicio') : !folhaP.hidden ? folhaP : !$('botoes').hidden ? $('botoes') : !$('menu').hidden ? $('menu') : null; };
   function mover(d) { var l = Array.from(aberta().querySelectorAll('button')).filter(function (b) { return b.offsetParent !== null || b.offsetWidth; }), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus(); }
   function fazer(f) { fecharMenu(); Promise.resolve().then(f).then(function (r) { if (r) avisar(r); }).catch(function () { avisar('Não deu certo. Tente de novo.'); }); }
   // lista com foto e data, mandada pelo jogo: {titulo, texto, itens: [{nome, sub, foto, vazio, confirma, f}]}
@@ -283,7 +294,7 @@
   }
   function abrirMenu() { if (!rodando || emPausa) return; soltarTudo(); try { if (moldura.contentWindow.__aoPausar) moldura.contentWindow.__aoPausar(); } catch (e) {} extras(); fisico = zero(); emPausa = true; var p = ponte(); if (p) p.pausar(true); $('menu').hidden = false; botoesDoMenu(); $('mSegue').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('mSegue').blur(); }
   function fecharMenu() { $('menu').hidden = folhaP.hidden = true; perguntando = false; emPausa = false; var p = ponte(); if (p) { p.pausar(false); p.acordar(); } antes = {}; foca(); }
-  function voltar() { if (!$('arruma').hidden) return fecharArruma(); if (!$('ajuda').hidden) return fecharAjuda(); if (!$('botoes').hidden) { if (captando) { captando = null; listarBotoes(); mover(1); } else fecharBotoes(); return; } if (!$('inicio').hidden) return sair(); if (!folhaP.hidden && !perguntando) return fecharPontos(); if (emPausa) return sair(); if (rodando) abrirMenu(); else sair(); }
+  function voltar() { if (!$('arruma').hidden) return fecharArruma(); if (!$('ajuda').hidden) return fecharAjuda(); if (!folhaQ.hidden) return fecharQuem(); if (!$('botoes').hidden) { if (captando) { captando = null; listarBotoes(); mover(1); } else fecharBotoes(); return; } if (!$('inicio').hidden) return sair(); if (!folhaP.hidden && !perguntando) return fecharPontos(); if (emPausa) return sair(); if (rodando) abrirMenu(); else sair(); }
   // espera o jogo terminar de se guardar, no maximo 1,5 s
   var saindo = false;
   function sair() { if (saindo) return; var g = null; try { g = moldura && moldura.contentWindow.__guardando; } catch (e) {} if (!g) return irEmbora(); saindo = true; var fim = function () { if (saindo) { saindo = false; irEmbora(); } }; g.then(fim, fim); setTimeout(fim, 1500); }
@@ -297,7 +308,7 @@
   function verAjuda(a) { Inicio.desenhar($('aLista'), a.itens); gosto.ajuda = Object.assign({}, gosto.ajuda); gosto.ajuda[a.chave] = 1; guarda(); $('inicio').hidden = true; $('ajuda').hidden = false; $('ajuda').scrollTop = 0; $('aJogar').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('aJogar').blur(); }
   function fecharAjuda() { $('ajuda').hidden = true; $('inicio').hidden = false; $('iAjuda').focus({ preventScroll: true }); if (!NA_TV && !temPad) $('iAjuda').blur(); }
   function comecar() { var a = ajudaDeAgora(); if (a && !(gosto.ajuda && gosto.ajuda[a.chave])) verAjuda(a); else jogar(); }
-  function pintarInicio() { var r = window.Inicio ? Inicio.recorde(id) : ''; $('iRecorde').textContent = r; $('iRecorde').hidden = !r; $('iAjuda').hidden = !ajudaDeAgora(); }
+  function pintarInicio() { var r = window.Inicio ? Inicio.recorde(id) : ''; $('iRecorde').textContent = r; $('iRecorde').hidden = !r; $('iAjuda').hidden = !ajudaDeAgora(); $('iFamilia').hidden = !F; if (F) { $('iQuem').hidden = !F.tem(id); $('iQuem').textContent = F.quem() ? 'Joga: ' + F.quem() : 'Quem joga?'; $('iPlacar').textContent = F.tem(id) ? 'Placar' : 'Guardar progresso'; } }
 
   // ---------- abre o jogo
   var tDemora, trava = null;
@@ -337,6 +348,8 @@
   $('arruma').addEventListener('pointerdown', pegar); $('arruma').addEventListener('pointermove', arrastar); $('arruma').addEventListener('pointerup', largar); $('arruma').addEventListener('pointercancel', largar); $('arruma').addEventListener('contextmenu', function (e) { e.preventDefault(); });
   function virou() { if ($('arruma').hidden) return; largar(); pintarArruma(); desviar(); }
   $('mVibra').onclick = function () { gosto.vibra = gosto.vibra === false; guarda(); botoesDoMenu(); };
+  $('iQuem').onclick = abrirQuem; $('qVoltar').onclick = fecharQuem; $('qForma').onsubmit = function (e) { e.preventDefault(); var n = ''; try { n = F.criar($('qNovo').value); } catch (x) { return avisar('Sem espaço livre neste aparelho'); } if (n) { $('qNovo').blur(); fecharQuem(); } else avisar('Escreva um nome'); };
+  $('iPlacar').onclick = function () { location.replace('progresso.html' + location.search); };
   $('iJogar').onclick = comecar; $('aJogar').onclick = jogar; $('aVoltar').onclick = fecharAjuda; $('iAjuda').onclick = function () { var a = ajudaDeAgora(); if (a) verAjuda(a); }; $('iVoltar').onclick = sair; $('bVoltar').onclick = function () { abrirMenu(); }; $('bMenu').onclick = $('flutua').onclick = abrirMenu; $('bCtl').onclick = trocarControle; $('mSegue').onclick = fecharMenu;
   $('mDeNovo').onclick = function () { fecharMenu(); soltarTudo(); carregar(true); }; $('mCtl').onclick = function () { trocarControle(); fecharMenu(); }; $('mMenos').onclick = function () { tamanho(-.1); }; $('mMais').onclick = function () { tamanho(.1); }; $('mSair').onclick = sair; $('pVoltar').onclick = fecharPontos; $('mCheia').onclick = function () { fecharMenu(); telaCheia(); }; $('gDeNovo').onclick = carregar;
   addEventListener('resize', function () { medir(); arrumar(); arrumar(); pintar(); giraOuNao(); virou(); }); addEventListener('orientationchange', function () { setTimeout(function () { medir(); arrumar(); arrumar(); pintar(); virou(); }, 350); });
