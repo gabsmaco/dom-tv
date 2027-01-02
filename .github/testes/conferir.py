@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Confere os arquivos do site sem abrir o navegador. Uso: python3 .github/testes/conferir.py [pasta do site]
 Nao usa chave nenhuma: olha so o arquivo trancado do app, o versao.json, o logins.json e a lista de jogos."""
-import hashlib, json, pathlib, re, subprocess, sys
+import datetime, hashlib, json, pathlib, re, subprocess, sys
 S = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[2]); erros = []
 def confere(ok, texto):
     if not ok: erros.append(texto)
@@ -26,7 +26,22 @@ def app(nome):
     return v
 
 atual = app("app/versao.json")
-if (S / "app/versao-teste.json").exists(): app("app/versao-teste.json")
+# arquivos opcionais: canal de teste, versao guardada para voltar e a tela "O que ha de novo"
+teste, antiga = (app(n) if (S / n).exists() else None for n in ("app/versao-teste.json", "app/anterior.json"))
+if atual and teste: confere(teste["codigo"] > atual["codigo"], "versao-teste.json: o codigo tem de ser maior que o da versao normal")
+if atual and antiga: confere(antiga["codigo"] < atual["codigo"], "anterior.json: o codigo tem de ser menor que o da versao normal")
+if atual:
+    usados = {v["arquivo"] for v in (atual, teste, antiga) if v}; sobra = sorted(x.name for x in (S / "app").glob("*.bin") if x.name not in usados)
+    confere(not sobra, "app: arquivo que nenhuma versao usa: " + ", ".join(sobra))
+def dia(t):
+    try: return bool(re.fullmatch(r"\d{4}-\d\d-\d\d", t)) and bool(datetime.date.fromisoformat(t))
+    except (TypeError, ValueError): return False
+if (S / "app/historico.json").exists():
+    h = ler("app/historico.json")
+    if confere(isinstance(h, list) and h and all(isinstance(x, dict) and type(x.get("codigo")) is int and isinstance(x.get("nome"), str) and dia(x.get("data")) and isinstance(x.get("novidades"), list) and x["novidades"] and all(isinstance(n, str) and n.strip() for n in x["novidades"]) for x in h), "historico.json: formato errado"):
+        c = [x["codigo"] for x in h]
+        confere(c == sorted(set(c), reverse=True), "historico.json: fora de ordem ou com versao repetida")
+        confere(not atual or c[0] == atual["codigo"], "historico.json: a primeira versao nao e a que esta no ar")
 # a versao nunca pode diminuir nem mudar de arquivo com o mesmo codigo: as TVs nao atualizariam
 base = subprocess.run(["git", "-C", str(S), "show", "origin/main:app/versao.json"], capture_output=True, text=True)
 if atual and base.returncode == 0:
