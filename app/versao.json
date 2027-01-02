@@ -1,11 +1,12 @@
 {
- "codigo": 49,
- "nome": "4.9",
+ "codigo": 50,
+ "nome": "5.0",
  "minimo": 24,
- "arquivo": "domtv-49.bin",
- "tamanho": 637287,
- "sha256": "b985f74a5baa7f196c664dc3e168d5f672f66b55c6a85ec7c978a2ba298b9aef",
+ "arquivo": "domtv-50.bin",
+ "tamanho": 641383,
+ "sha256": "eaf83ba539c74351750fe39602f40c244ae608fdbefa97226857717b4009cac2",
  "novidades": [
-  "Conexão de addon melhorada"
+  "Digite pelo celular: nos campos de texto da TV, aponte a câmera para o QR code e escreva no celular",
+  "Correções na abertura dos vídeos"
  ]
 }
