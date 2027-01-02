@@ -64,7 +64,7 @@
   function trazer(cru) {
     var d = conferir(cru), a = { chaves: {}, pontos: [], velhos: [] };
     return lerPontos().catch(function () { if (d.pontos.length) throw new Error('Este navegador não deixa guardar os pontos salvos. Nada mudou.'); return []; }).then(function (l) {
-      var meus = {}, foram = {}, nomes = {}, e = F.estado(); l.forEach(function (p) { meus[p.nome] = p; });
+      var meus = Object.create(null), foram = {}, nomes = Object.create(null), e = F.estado(); l.forEach(function (p) { meus[p.nome] = p; });
       var por = function (k, v) { var velho = localStorage.getItem(k); if (v === null || v === velho) return false; if (!(k in a.chaves)) a.chaves[k] = velho; localStorage.setItem(k, v); return true; };
       try {
         Object.keys(d.chaves).forEach(function (k) { var m = DELE.exec(k); if (m && F.limpo(m[1]) === m[1]) d.nomes.push(m[1]); });
