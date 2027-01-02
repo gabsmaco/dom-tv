@@ -58,7 +58,7 @@ confere(ids and len(ids) == len(set(ids)), "lista.json: vazia ou com jogo repeti
 for x in j.get("jogos", []):
     i = x["id"]
     confere((S / "jogos" / x.get("url", i + "/index.html").split("?")[0]).is_file(), f"{i}: falta a pagina do jogo")
-    confere(x.get("capa") == 0 or i == "meu" or (S / f"jogos/capas/{i}.jpg").is_file(), f"{i}: falta a capa")
+    confere(x.get("capa") == 0 or (S / f"jogos/capas/{i}.jpg").is_file(), f"{i}: falta a capa")
     confere(x.get("licenca") and x.get("autor"), f"{i}: falta autor ou licenca")
     confere(i == "meu" or x["nome"] in creditos.replace("&amp;", "&"), f"{i}: nao esta em creditos.html")
     if "url" not in x: confere((S / "jogos" / i / "ORIGEM.txt").is_file(), f"{i}: falta ORIGEM.txt")
