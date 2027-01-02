@@ -103,6 +103,9 @@
       if (f.mira) poe('Mouse', 'tecla', 'Mira e atira');
       return r.length ? r : null;
     }
+    // avanco rapido dos retros (retro/tocar.html): um toque liga, outro desliga. Na TV, so o app manda o CH + como gatilho
+    var gz = botoes.find(function (b) { return b.n === 'zr'; }), rapido = !j.rom ? '' : como === 'tela' ? '»' : como === 'pad' ? gz && gz.l : noApp ? 'CH +' : '';
+    if (rapido) poe(rapido, 'pil', 'Avança rápido. Aperte de novo para parar');
     if (!r.length) return null;
     poe(como === 'tv' ? 'Voltar' : como === 'tela' ? '❙❙' : LIGA, 'pil', PAUSA); return r;
   }
