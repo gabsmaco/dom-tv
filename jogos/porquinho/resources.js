@@ -325,7 +325,7 @@ export const audioResources = [
   // picks between these by world id) — replaces a single shared bgm.ogg that was actually a
   // ~1.76s Kenney "Music Jingles" stinger looping the whole level, anxiety-inducing on that tight
   // a loop; those jingles were never meant for continuous looping (they're one-shot cues). That
-  // original is kept as bgm.ogg.bak.
+  // original was removed in the Dom TV copy. The four tracks below were re-encoded at a lower bitrate (about 80 kbps) for Dom TV.
   //   world1 — "Flowerbed Fields [Loop]", Zane Little Music, CC0.
   //     opengameart.org/content/flowerbed-fields-loop
   //   world2 — "Fort Fairy", iamoneabe, CC0. Source was MP3-only; converted to ogg with ffmpeg
