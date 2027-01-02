@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><head><script src="../ponte.js"></script><script src="../teclas.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sinuca</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;overflow:hidden;background:#06070B;color:#F8F9FC;font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#jogo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px}#gameArea{position:relative;flex:none}canvas{display:block}
+#forca{position:relative;flex:none;width:58px;border-radius:18px;background:linear-gradient(0deg,#3CB371,#FFD60A 55%,#FF4D5E);cursor:pointer;overflow:hidden}#forca i{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(6,7,11,.72)}#forca b{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
+#msg{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(10,12,20,.86);border-radius:14px;padding:8px 14px;text-align:center;pointer-events:none;max-width:92vw;z-index:2}
+#menu{position:fixed;inset:0;z-index:5;background:rgba(6,7,11,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}#menu h1{margin:0 0 4px}#menu button{font:inherit;color:inherit;width:min(100%,340px);min-height:52px;border-radius:16px;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);cursor:pointer}#menu button:focus-visible{outline:3px solid #FFD60A}
+@media(max-height:420px){#menu{display:grid;grid-template-columns:1fr 1fr;align-content:center;justify-items:center}#menu h1{grid-column:1/-1}}
+@media(orientation:portrait){#jogo{flex-direction:column}#forca{height:58px;background:linear-gradient(90deg,#3CB371,#FFD60A 55%,#FF4D5E)}#forca b{bottom:19px}}
+</style></head><body>
+<div id="jogo"><div id="gameArea"><canvas id="screen"></canvas></div><div id="forca"><i></i><b>Força</b></div></div><p id="msg" role="status" hidden></p>
+<div id="menu"><h1>Sinuca</h1><button data-n="12">Computador: fácil</button><button data-n="40">Computador: médio</button><button data-n="110">Computador: difícil</button><button data-n="0">Duas pessoas</button></div>
+<script src="script/Color.js"></script>
+<script src="script/Vector2.js"></script>
+<script src="script/Canvas2D.js"></script>
+<script src="script/Global.js"></script>
+<script src="script/Score.js"></script>
+<script src="script/Ball.js"></script>
+<script src="script/Stick.js"></script>
+<script src="script/Opponent.js"></script>
+<script src="script/AIPolicy.js"></script>
+<script src="script/AITrainer.js"></script>
+<script src="script/Player.js"></script>
+<script src="script/GamePolicy.js"></script>
+<script src="script/GameWorld.js"></script>
+<script src="jogo.js"></script></body></html>

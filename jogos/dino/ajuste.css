@@ -1,0 +1,6 @@
+/* Dom TV: tela inteira, no toque e na TV */
+html,body{height:100%;overflow:hidden;background:#f7f7f7;touch-action:none;-webkit-user-select:none;user-select:none}
+.icon-offline{visibility:hidden}
+#dica{position:fixed;left:16px;right:16px;bottom:max(24px,12vh);margin:0;text-align:center;font:600 18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#535353;z-index:3;pointer-events:none}
+.jogando #dica{display:none}
+body.inverted{background:#202124;filter:none}body.inverted .runner-canvas{filter:invert(1)}

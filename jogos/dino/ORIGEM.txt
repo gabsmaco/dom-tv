@@ -1,0 +1,6 @@
+T-Rex Runner (Corrida do dinossauro)
+Autor: The Chromium Authors; versao extraida por wayou
+Licenca: BSD-3-Clause
+Original: https://github.com/wayou/t-rex-runner
+
+Modificado em 2027 para o Dom TV: textos em portugues, sem anuncios nem rastreadores, tamanho para celular e ligacao com o controle na tela (ponte.js). A licenca continua a mesma do original.
