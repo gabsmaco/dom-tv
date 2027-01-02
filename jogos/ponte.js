@@ -15,9 +15,11 @@
 
   // ---- cada jogo guarda so as coisas dele
   try {
-    var cofre = window.localStorage, pre = 'jogo.' + id + '.';
-    var chaves = function () { var r = []; for (var i = 0; i < cofre.length; i++) { var k = cofre.key(i); if (k.indexOf(pre) === 0) r.push(k.slice(pre.length)); } return r; };
-    var api = { getItem: function (k) { return cofre.getItem(pre + k); }, setItem: function (k, v) { cofre.setItem(pre + k, String(v)); }, removeItem: function (k) { cofre.removeItem(pre + k); }, clear: function () { chaves().forEach(api.removeItem); }, key: function (i) { var c = chaves(); return i < c.length ? c[i] : null; } };
+    var cofre = window.localStorage, pre = 'jogo.' + id + '.', preDele = '', F = null, quem = '';
+    try { F = window.parent.Familia || null; quem = F ? F.quem() : ''; } catch (e) { F = null; } if (quem) preDele = F.pasta(quem, id);   // recorde de cada pessoa (familia.js)
+    var onde = function (k) { return (quem && F.dele(id, k) ? preDele : pre) + k; };
+    var chaves = function () { var r = []; for (var i = 0; i < cofre.length; i++) { var k = cofre.key(i); if (k.indexOf(pre) === 0) { k = k.slice(pre.length); if (onde(k) === pre + k) r.push(k); } else if (quem && k.indexOf(preDele) === 0) r.push(k.slice(preDele.length)); } return r; };
+    var api = { getItem: function (k) { return cofre.getItem(onde(k)); }, setItem: function (k, v) { cofre.setItem(onde(k), String(v)); }, removeItem: function (k) { cofre.removeItem(onde(k)); }, clear: function () { chaves().forEach(api.removeItem); }, key: function (i) { var c = chaves(); return i < c.length ? c[i] : null; } };
     var falso = new Proxy({}, {
       get: function (_, k) { if (k === 'length') return chaves().length; if (typeof k !== 'string') return undefined; if (api[k]) return api[k]; var v = api.getItem(k); if (v !== null) return v; var n = window.Storage && Storage.prototype[k]; return typeof n === 'function' ? n : undefined; },
       set: function (_, k, v) { api.setItem(k, v); return true; }, has: function (_, k) { return typeof k === 'string' && (k in api || api.getItem(k) !== null); }, deleteProperty: function (_, k) { api.removeItem(k); return true; },

@@ -39,9 +39,9 @@
   var DIARIO = { sudoku: 1, minado: 1 };
 
   function recorde(id) {
-    if (!LER[id]) return ''; var pre = 'jogo.' + id + '.', g = function (k) { return localStorage.getItem(pre + k); }, t = [];
+    if (!LER[id]) return ''; var F = window.Familia, quem = F ? F.quem() : '', onde = function (k) { return F ? F.onde(id, k, quem) : 'jogo.' + id + '.' + k; }, g = function (k) { return localStorage.getItem(onde(k)); }, t = [];
     try {
-      t.push(LER[id](g, function (c) { var r = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(pre + c) === 0) r.push(k.slice(pre.length)); } return r; }) || 'Ainda sem recorde. O primeiro pode ser hoje.');
+      t.push(LER[id](g, function (c) { var r = []; var ini = onde(c); for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(ini) === 0) r.push(c + k.slice(ini.length)); } return r; }) || 'Ainda sem recorde. O primeiro pode ser hoje.');
       if (DIARIO[id]) {
         var d = json(g('desafio')) || {}, a = new Date(), dia = function (x) { return x.getFullYear() + '-' + dois(x.getMonth() + 1) + '-' + dois(x.getDate()); }, hoje = dia(a), ontem = dia(new Date(a.getFullYear(), a.getMonth(), a.getDate() - 1, 12));
         t.push(d.dia === hoje ? 'Desafio de hoje feito em ' + tempo(d.tempo) + (d.seguidos > 1 ? '. ' + d.seguidos + ' dias seguidos!' : '') : 'O desafio de hoje espera por você' + (d.dia === ontem && d.seguidos > 1 ? '. Você fez ' + d.seguidos + ' dias seguidos' : ''));
