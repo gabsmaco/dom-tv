@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dom TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06070B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dom TV">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#06070B;color:#fff;font:600 17px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:24px}
+main{width:min(100%,360px);text-align:center}
+img{width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 18px}
+h1{font-size:26px;line-height:1.2}
+p{color:#B9BDCA;margin:10px 0 18px;font-weight:500}
+label{display:block;text-align:left;margin:12px 0 6px;font-size:15px}
+input,button,textarea{width:100%;min-height:52px;border-radius:14px;border:0;font:inherit;padding:0 16px}
+input,textarea{background:#1A1D27;color:#fff;border:2px solid #343A4B}
+textarea{height:130px;padding:12px;font:500 13px/1.4 ui-monospace,monospace;resize:none;word-break:break-all}
+input:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid #FFD60A;outline-offset:2px}
+button{background:#fff;color:#0B0D12;font-weight:800;margin-top:14px}button:disabled{opacity:.6}
+button.fraco{background:none;color:#fff;border:2px solid #343A4B}
+.erro{color:#FFB3B3;margin:14px 0 0;min-height:1.45em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<img src="icone.png" alt="">
+<h1 id="titulo">Abrindo o Dom TV…</h1>
+<form id="entrar" hidden>
+<label for="l1">Login</label><input id="l1" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+<label for="s1">Senha</label><input id="s1" type="password" autocomplete="current-password">
+<button id="b1">Entrar</button><p class="erro" id="e1" role="alert"></p>
+<button type="button" class="fraco" id="ir">Primeiro acesso: criar senha</button>
+</form>
+<form id="criar" hidden>
+<p>Crie sua senha. Depois aparece um código para mandar ao dono do Dom TV, que libera o acesso.</p>
+<label for="l2">Login</label><input id="l2" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+<label for="s2">Senha nova (10 letras ou números, no mínimo)</label><input id="s2" type="password" autocomplete="new-password">
+<label for="s3">Repita a senha</label><input id="s3" type="password" autocomplete="new-password">
+<button id="b2">Criar código</button><p class="erro" id="e2" role="alert"></p>
+<button type="button" class="fraco" id="volta">Já tenho acesso</button>
+</form>
+<div id="codigo" hidden>
+<p>Mande este código ao dono do Dom TV. Ele não mostra a sua senha.</p>
+<textarea id="cod" readonly aria-label="Código de acesso"></textarea>
+<button id="copiar">Copiar código</button><p class="erro" id="e3" role="status"></p>
+<button class="fraco" id="pronto">Já liberaram: entrar</button>
+</div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var DONO = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAthOWBsSGPGDZOnxQjaiEXDC53vrukDR+mMEsaytNDYFZ9FTHLvKheUL4NNnnpJNcQLVqWCdl4OsdJcXewIr+/NbmqlcMbrahHDH5Bu9ZsgAPk+/YfG3wAsgtoQmIHge+VeWKMrd23o8ILY5wqpblZTEZfKoxELcwZMNBIdQkxWkGD0w0u7S7xtdHKq0fB1LBLtQHeL/l5fWAhr7vttzBJCUVpLhUDFXrwxvjOOesb+WFH4hbxMWVB5y6c6FaFIMci2XKMRpNsqGi116q7DK8F+TtRbBpU+5V/JNGY37h9XnP+Dtijoe/WlokEjdBGUwcLtv9myx5gaBYEwtupZh/5QIDAQAB", VOLTAS = 600000, $ = function (i) { return document.getElementById(i); }, te = new TextEncoder();
+  function de64(t) { var s = atob(t), b = new Uint8Array(s.length), i; for (i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function em64(b) { return btoa(String.fromCharCode.apply(null, new Uint8Array(b))); }
+  function limpa(t) { return String(t || "").replace(/\s+/g, " ").trim(); }
+  function ver(q, t) { ["entrar", "criar", "codigo"].forEach(function (x) { $(x).hidden = x !== q; }); $("titulo").textContent = t; }
+  function guardada() { try { return JSON.parse(localStorage.getItem("domtv_conta")); } catch (e) { return null; } }
+  function guardar(s) { try { s ? localStorage.setItem("domtv_conta", JSON.stringify(s)) : localStorage.removeItem("domtv_conta"); } catch (e) {} }
+  function daTv() { var m = /[#&]tv=([\d.]{7,15}:\d{2,5}~[\w-]{16})$/.exec(location.hash); if (m) try { sessionStorage.setItem("domtv.tv", m[1]); } catch (e) {} }
+  async function id(n) { return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode("domtv:" + n))).subarray(0, 12), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
+  async function derivar(senha, sal, voltas) { var m = await crypto.subtle.importKey("raw", te.encode(limpa(senha)), "PBKDF2", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: sal, iterations: voltas, hash: "SHA-256" }, m, 256)); }
+  async function destrancar(t, k) { var c = await crypto.subtle.importKey("raw", k, "AES-GCM", false, ["decrypt"]); return crypto.subtle.decrypt({ name: "AES-GCM", iv: t.subarray(0, 12) }, c, t.subarray(12)); }
+  async function logins() { var r = await fetch("logins.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0; var l = await r.json(); l.hora = Math.max(Date.now(), Date.parse(r.headers.get("date") || "") || 0); return l; }
+  // devolve o motivo de nao abrir, ou nada quando a pagina abriu
+  async function abrir(nome, senha, kek) {
+    var l, e, x, k, cru, html;
+    try { l = await logins(); } catch (er) { return "Não consegui falar com o Dom TV. Confira a internet e tente de novo."; }
+    try { e = l.n[await id(nome)]; k = kek || await derivar(senha, de64(e.s), l.voltas); x = JSON.parse(new TextDecoder().decode(await destrancar(de64(e.c), k))); }
+    catch (er) { if (kek) guardar(null); return kek ? "Entre de novo: este login foi bloqueado ou a senha mudou." : "Login ou senha não confere."; }
+    if (x.ate && x.ate < l.hora) return "Seu acesso venceu. Fale com o dono do Dom TV.";
+    try { var r = await fetch("pagina.bin", { cache: "no-cache" }); if (!r.ok) throw 0; cru = new Uint8Array(await r.arrayBuffer()); } catch (er) { return "Não consegui baixar a página. Confira a internet e tente de novo."; }
+    try { html = await new Response(new Blob([await destrancar(cru, de64(x.k))]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
+    catch (er) { return "DecompressionStream" in window ? "O Dom TV está sendo atualizado. Espere alguns minutos e tente de novo." : "Este navegador é antigo demais para abrir o Dom TV."; }
+    guardar({ login: nome, kek: em64(k), ate: x.ate || 0, visto: Date.now() }); daTv();
+    try { history.replaceState(null, "", location.pathname); } catch (er) {}
+    document.open(); document.write(html); document.close();
+    return "";
+  }
+  $("entrar").addEventListener("submit", async function (ev) {
+    ev.preventDefault(); var n = $("l1").value.trim().toLowerCase(), s = $("s1").value;
+    if (!n || !s) { $("e1").textContent = "Escreva o login e a senha."; return; }
+    $("b1").disabled = true; $("e1").textContent = ""; $("b1").textContent = "Entrando…";
+    var m = await abrir(n, s); if (!m) return;
+    $("b1").disabled = false; $("b1").textContent = "Entrar"; $("e1").textContent = m;
+  });
+  $("criar").addEventListener("submit", async function (ev) {
+    ev.preventDefault(); var n = $("l2").value.trim().toLowerCase(), s = limpa($("s2").value), e = "";
+    if (!/^[a-z0-9._-]{2,20}$/.test(n)) e = "O login usa de 2 a 20 letras sem acento, números, ponto ou traço.";
+    else if (s.length < 10) e = "A senha precisa de pelo menos 10 letras ou números.";
+    else if (s !== limpa($("s3").value)) e = "As duas senhas estão diferentes.";
+    $("e2").textContent = e; if (e) return;
+    $("b2").disabled = true;
+    try {
+      var sal = crypto.getRandomValues(new Uint8Array(16)), k = await derivar(s, sal, VOLTAS), t = te.encode(n), b = new Uint8Array(48 + t.length); b.set(sal); b.set(k, 16); b.set(t, 48);
+      var p = await crypto.subtle.importKey("spki", de64(DONO), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+      $("cod").value = "DOMTV1." + em64(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, p, b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      $("l1").value = n; $("s2").value = $("s3").value = ""; ver("codigo", "Seu código");
+    } catch (er) { $("e2").textContent = "Este navegador não conseguiu criar o código."; }
+    $("b2").disabled = false;
+  });
+  $("copiar").onclick = async function () { var ok = true; try { await navigator.clipboard.writeText($("cod").value); } catch (e) { $("cod").focus(); $("cod").select(); ok = document.execCommand("copy"); } $("e3").textContent = ok ? "Código copiado." : "Toque e segure no código para copiar."; };
+  $("ir").onclick = function () { ver("criar", "Primeiro acesso"); }; $("volta").onclick = $("pronto").onclick = function () { ver("entrar", "Entrar no Dom TV"); };
+  (async function () {
+    var s = guardada(), m = s && s.kek ? await abrir(s.login, "", de64(s.kek)) : " ";
+    if (!m) return;
+    if (s) $("l1").value = s.login || ""; $("e1").textContent = m.trim(); ver("entrar", "Entrar no Dom TV");
+    if (/primeiro/.test(location.hash)) ver("criar", "Primeiro acesso");
+  })();
+})();
+</script>
+</body>
+</html>

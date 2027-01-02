@@ -1,12 +1,12 @@
 {
- "codigo": 50,
- "nome": "5.0",
+ "codigo": 51,
+ "nome": "5.1",
  "minimo": 24,
- "arquivo": "domtv-50.bin",
+ "arquivo": "domtv-51.bin",
  "tamanho": 641383,
- "sha256": "eaf83ba539c74351750fe39602f40c244ae608fdbefa97226857717b4009cac2",
+ "sha256": "d1f8dd51c55d303aaaeda20213e441a56acb738f335e3f5697a18dd2eb2ce9c7",
  "novidades": [
-  "Digite pelo celular: nos campos de texto da TV, aponte a câmera para o QR code e escreva no celular",
-  "Correções na abertura dos vídeos"
+  "Login: prepara a entrada com usuário e senha",
+  "Ainda desligado: nada muda por enquanto"
  ]
 }
