@@ -68,8 +68,11 @@ function gameInit()
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+let maior = 0;   // Dom TV: guarda o recorde de pontos
 function gameUpdate()
 {
+    if (score > maior) { maior = score; window.__recorde?.(score); }
+
     // spawn ball
     if (!ball && (LJS.mouseWasPressed(0) || LJS.gamepadWasPressed(0)))
         ball = new GameObjects.Ball(vec2(levelSize.x/2, levelSize.y/2));

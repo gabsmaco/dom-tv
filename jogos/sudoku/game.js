@@ -20,11 +20,13 @@
   let elapsed = 0;
   let running = false;
   let won = false;
+  let sorte = Math.random;   // no desafio do dia, um sorteio que depende so da data
+  let dia = null;            // o dia do desafio que esta na mesa, ou null
   const HOLES = { easy: 40, medium: 50, hard: 58 };
 
   function shuffle(a) {
     for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(sorte() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
@@ -146,6 +148,7 @@
   }
 
   function newGame(diff) {
+    dia = null;
     if (diff) difficulty = diff;
     levelEl.textContent = { easy: 'Fácil', medium: 'Médio', hard: 'Difícil' }[difficulty] || difficulty;
     makePuzzle(HOLES[difficulty]);
@@ -156,6 +159,34 @@
     won = false;
     messageEl.textContent = 'Cada linha, coluna e quadro leva de 1 a 9.';
     loadBest();
+  }
+
+  // ---- desafio do dia: nivel medio, igual para todo mundo; da para sair e continuar
+  function guardar() { if (dia && running) Desafio.guarda({ dia, tempo: elapsed, grid: grid.map(l => l.join('')).join('') }); }
+
+  function desafio() {
+    const hoje = Desafio.hoje();
+    if (dia === hoje) return;
+    sorte = Desafio.sorteio('sudoku ' + hoje);
+    newGame('medium');
+    sorte = Math.random;
+    dia = hoje;
+    levelEl.textContent = 'Desafio';
+    const feito = Desafio.feito(dia), p = Desafio.partida(dia);
+    if (feito !== null) {
+      grid = solution.map(l => l.slice());
+      running = false; won = true; elapsed = feito;
+      timeEl.textContent = fmtTime(feito);
+      messageEl.textContent = `Desafio de hoje já feito em ${fmtTime(feito)}. Amanhã tem outro!`;
+      return;
+    }
+    if (p && /^[0-9]{81}$/.test(p.grid)) {
+      for (let i = 0; i < N * N; i++) if (!given[Math.floor(i / N)][i % N]) grid[Math.floor(i / N)][i % N] = Number(p.grid[i]);
+      elapsed = Math.max(0, Number(p.tempo) || 0);
+      startTime = Date.now() - elapsed * 1000;
+    }
+    messageEl.textContent = `Desafio de ${Desafio.nome(dia)}, igual para todos.`;
+    guardar();
   }
 
   function cellFromEvent(e) {
@@ -190,6 +221,12 @@
   function win() {
     running = false;
     won = true;
+    if (dia) {
+      const r = Desafio.venceu(dia, elapsed), best = Number(localStorage.getItem(bestKey()));
+      if (!best || elapsed < best) { localStorage.setItem(bestKey(), String(elapsed)); loadBest(); }
+      messageEl.textContent = `Desafio resolvido em ${fmtTime(elapsed)}!${Desafio.seguidos(r.seguidos)} 🎉`;
+      return;
+    }
     const best = localStorage.getItem(bestKey());
     if (!best || elapsed < Number(best)) {
       localStorage.setItem(bestKey(), String(elapsed));
@@ -263,7 +300,8 @@
 
   function loop() {
     if (running) {
-      elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const s = Math.floor((Date.now() - startTime) / 1000);
+      if (s !== elapsed) { elapsed = s; guardar(); }
       timeEl.textContent = fmtTime(elapsed);
     }
     drawGrid();
@@ -289,6 +327,7 @@
   document.getElementById('erase').addEventListener('click', () => {
     if (running && !given[selected.r][selected.c]) grid[selected.r][selected.c] = 0;
   });
+  document.getElementById('desafio').addEventListener('click', desafio);
   document.getElementById('new').addEventListener('click', () => newGame());
 
   newGame('easy');

@@ -63,6 +63,7 @@
     },
     setGameFailed: function (f) {
       $('#score').text(score)
+      if (f >= 3 && window.__recorde) __recorde(score)
       if (f >= 3) overShowOver()
     }
   }

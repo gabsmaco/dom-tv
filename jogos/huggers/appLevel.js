@@ -485,6 +485,7 @@ function nextLevel()
     playerLives += 4; // three for beating a level plus 1 for respawning
     levelEnemyCount = 15 + min(level * 30, 300);
     ++level;
+    if (window.__recorde) __recorde(level);   // Dom TV: fase mais longe
     levelSeed = randSeed = rand(1e9)|0;
     levelSize = vec2(min(level*99,400),200);
     levelColor = randColor(new Color(.2,.2,.2), new Color(.8,.8,.8));

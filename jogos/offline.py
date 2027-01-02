@@ -6,7 +6,7 @@ AQUI = pathlib.Path(__file__).resolve().parent
 # documento, licenca e arquivo de quem desenvolve nao fazem falta para jogar
 FORA = re.compile(r"(^|/)(\.[^/]+|LICENSE[^/]*|COPYING[^/]*|ORIGEM\.txt|PROVENANCE[^/]*|CREDITS\.md|[^/]*\.(md|js\.map|css\.map|scss|py|sh))$", re.I)
 NAO_USA = re.compile(r"^(porquinho/(assets/kenney-extras|specs)/|hexgl/libs/Editor)")      # veio no pacote, mas o jogo nao abre
-COMUM = ["jogar.html", "jogar.js", "ponte.js", "offline.js", "offline.json", "lista.json"]
+COMUM = ["jogar.html", "inicio.js", "jogar.js", "ponte.js", "offline.js", "offline.json", "lista.json"]
 RETRO = ["retro/tocar.html", "retro/gb.js", "retro/gb/binjgb.js", "retro/gb/binjgb.wasm"]
 SEM = {"meu"}                                        # usa os emuladores grandes e um arquivo da pessoa
 EMU = ["retro/fflate.js"] + ["retro/dados/" + n for n in ("loader.js", "emulator.min.js", "emulator.min.css", "localization/pt-BR.json", "compression/extract7z.js")]

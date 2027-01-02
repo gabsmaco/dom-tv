@@ -284,7 +284,10 @@ export class Game {
     if (this.time >= kNumStartLights - 1) this.computePhysics(dt);
     this.processAnimation(dt);
     const { startA, startB, clockwise } = this.track;
-    for (const p of this.inGame) p.updateLaps(startA, startB, this.time, clockwise);
+    for (const p of this.inGame) {
+      // Dom TV: a melhor volta de uma pessoa fica guardada, uma por pista
+      if (p.updateLaps(startA, startB, this.time, clockwise) && !p.ai && p.laps > 0 && this.mode === 'race') window.__recorde?.(p.bestLapTime, true, `volta.${this.track.name}`);
+    }
     if (this.mode === 'knock') this.drawKnockOut(dt);
     else this.drawViews(dt);
     this.clock.time = this.mode === 'potato' ? this.fuse - this.time : this.time;

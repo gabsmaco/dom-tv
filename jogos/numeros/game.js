@@ -48,7 +48,7 @@
     board[empty] = board[idx]; board[idx] = 0; empty = idx;
     if (!started) { started = true; startTime = Date.now(); }
     moves++; movesEl.textContent = String(moves);
-    if (solved()) { over = true; messageEl.textContent = `Resolvido em ${moves} jogadas! 🎉`; }
+    if (solved()) { over = true; const novo = window.__recorde && window.__recorde(moves, true); messageEl.textContent = `Resolvido em ${moves} jogadas!${novo ? ' Novo recorde!' : ''} 🎉`; }
     draw();
   }
 

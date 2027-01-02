@@ -800,6 +800,7 @@
             if (this.distanceRan > this.highestScore) {
                 this.highestScore = Math.ceil(this.distanceRan);
                 this.distanceMeter.setHighScore(this.highestScore);
+                if (window.__recorde) window.__recorde(this.highestScore, false, 'distancia');   // Dom TV
             }
 
             // Reset the time clock.

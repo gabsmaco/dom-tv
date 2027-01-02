@@ -33,10 +33,12 @@ function load_image(name, callback) {
 function next_level(callback) {
 	if (current_level == 3) {
 		entities_to_kill.push(entity_player);
+		if (window.__recorde) window.__recorde(4);	// Dom TV: 4 = terminou
 		terminal_run_outro();
 	}
 	else {
 		current_level++;
+		if (window.__recorde) window.__recorde(current_level);	// Dom TV
 		load_level(current_level, callback);
 		
 	}

@@ -126,6 +126,7 @@ class Scene extends Body {
     document.body.classList.add('finish')
     await sleep(1000)
     this.index += 1
+    if (!this.fromURL && window.__recorde) window.__recorde(this.index)   // Dom TV: estrelas pegas
     document.body.classList.remove('finish')
     await sleep(1000)
     if (this.finished) {
